@@ -12,7 +12,8 @@ async function bootstrap() {
     const { httpAdapter } = app.get(HttpAdapterHost);
     app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));
 
-    await app.listen(3001);
-    console.log(`Application is running on: http://localhost:3001`);
+    const port = process.env.PORT || 3001;
+    await app.listen(port);
+    console.log(`Application is running on: http://localhost:${port}`);
 }
 bootstrap();
