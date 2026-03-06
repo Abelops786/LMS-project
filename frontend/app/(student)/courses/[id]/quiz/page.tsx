@@ -38,7 +38,8 @@ export default function QuizPage() {
     useEffect(() => {
         async function fetchQuiz() {
             try {
-                const courseRes = await fetch(`http://localhost:3001/api/courses/${params.id}`);
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const courseRes = await fetch(`${apiUrl}/courses/${params.id}`);
                 const courseData = await courseRes.json();
                 if (courseData.quiz) {
                     setQuiz(courseData.quiz);
@@ -61,7 +62,8 @@ export default function QuizPage() {
         const token = localStorage.getItem('token');
 
         try {
-            const res = await fetch(`http://localhost:3001/api/certify/${params.id}`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/certify/${params.id}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -96,7 +98,8 @@ export default function QuizPage() {
         const userId = userStr ? JSON.parse(userStr).id : 'student-demo-id';
 
         try {
-            const res = await fetch(`http://localhost:3001/api/assessment/${params.id}/submit`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/assessment/${params.id}/submit`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -142,17 +145,17 @@ export default function QuizPage() {
                 <div className="max-w-lg w-full space-y-6">
                     {/* Result Card */}
                     <div className={`p-10 rounded-3xl text-center border-2 backdrop-blur-xl ${isPerfect
-                            ? 'bg-gradient-to-b from-[#052e16]/80 to-[#0a1628]/80 border-emerald-500/40 shadow-[0_0_60px_rgba(16,185,129,0.2)]'
-                            : result.isPassed
-                                ? 'bg-[#0a1628]/80 border-blue-500/30'
-                                : 'bg-[#1a0a0a]/80 border-rose-500/30'
+                        ? 'bg-gradient-to-b from-[#052e16]/80 to-[#0a1628]/80 border-emerald-500/40 shadow-[0_0_60px_rgba(16,185,129,0.2)]'
+                        : result.isPassed
+                            ? 'bg-[#0a1628]/80 border-blue-500/30'
+                            : 'bg-[#1a0a0a]/80 border-rose-500/30'
                         }`}>
                         {/* Score Icon */}
                         <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 ${isPerfect
-                                ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-700/20 border-2 border-emerald-400/50 shadow-[0_0_30px_rgba(16,185,129,0.4)]'
-                                : result.isPassed
-                                    ? 'bg-blue-500/20 border border-blue-400/30'
-                                    : 'bg-rose-500/20 border border-rose-400/30'
+                            ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-700/20 border-2 border-emerald-400/50 shadow-[0_0_30px_rgba(16,185,129,0.4)]'
+                            : result.isPassed
+                                ? 'bg-blue-500/20 border border-blue-400/30'
+                                : 'bg-rose-500/20 border border-rose-400/30'
                             }`}>
                             {isPerfect
                                 ? <Award size={48} className="text-emerald-400" />
@@ -269,8 +272,8 @@ export default function QuizPage() {
                                     key={opt}
                                     onClick={() => handleOptionSelect(q.id, opt)}
                                     className={`text-left p-5 rounded-2xl transition-all border ${answers[q.id] === opt
-                                            ? 'bg-emerald-600/20 text-white border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
-                                            : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
+                                        ? 'bg-emerald-600/20 text-white border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
+                                        : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
                                         }`}
                                 >
                                     {opt}

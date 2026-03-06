@@ -28,9 +28,10 @@ export default function CertificateVault() {
         async function fetchCertificates() {
             const token = localStorage.getItem('token');
             try {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
                 const [internalRes, externalRes] = await Promise.all([
-                    fetch('http://localhost:3001/api/admin/activity', { headers: { 'Authorization': `Bearer ${token}` } }),
-                    fetch('http://localhost:3001/api/external-certs/my-certs', { headers: { 'Authorization': `Bearer ${token}` } })
+                    fetch(`${apiUrl}/admin/activity`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${apiUrl}/external-certs/my-certs`, { headers: { 'Authorization': `Bearer ${token}` } })
                 ]);
 
                 // Demo internal certs for now or parse real ones
@@ -70,7 +71,8 @@ export default function CertificateVault() {
     const handleUploadExternalCert = async (e: React.FormEvent) => {
         e.preventDefault();
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3001/api/external-certs', {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+        const res = await fetch(`${apiUrl}/external-certs`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -82,7 +84,8 @@ export default function CertificateVault() {
             setShowUploadModal(false);
             setNewExternalCert({ title: '', issuer: '', dateIssued: '', credentialUrl: '' });
             // re-fetch
-            const listRes = await fetch('http://localhost:3001/api/external-certs/my-certs', { headers: { 'Authorization': `Bearer ${token}` } });
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const listRes = await fetch(`${apiUrl}/external-certs/my-certs`, { headers: { 'Authorization': `Bearer ${token}` } });
             if (listRes.ok) setExternalCerts(await listRes.json());
         } else {
             alert('Failed to submit certificate.');

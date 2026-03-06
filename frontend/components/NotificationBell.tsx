@@ -28,7 +28,8 @@ export default function NotificationBell() {
             const token = localStorage.getItem('token');
             if (!token) return;
 
-            const res = await fetch('http://localhost:3001/api/notifications', {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/notifications`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -52,7 +53,8 @@ export default function NotificationBell() {
     const markAsRead = async (id: string) => {
         try {
             const token = localStorage.getItem('token');
-            await fetch(`http://localhost:3001/api/notifications/${id}/read`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            await fetch(`${apiUrl}/notifications/${id}/read`, {
                 method: 'PATCH',
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -65,7 +67,8 @@ export default function NotificationBell() {
     const markAllAsRead = async () => {
         try {
             const token = localStorage.getItem('token');
-            await fetch(`http://localhost:3001/api/notifications/read-all`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            await fetch(`${apiUrl}/notifications/read-all`, {
                 method: 'PATCH',
                 headers: { Authorization: `Bearer ${token}` }
             });

@@ -41,7 +41,8 @@ export default function StudentDashboard() {
             }
 
             try {
-                const enrollRes = await fetch('http://localhost:3001/api/courses', {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const enrollRes = await fetch(`${apiUrl}/courses`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const courses = await enrollRes.json();

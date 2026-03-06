@@ -24,7 +24,8 @@ export default function LoginPage() {
         const body = isRegister ? { name, email, password, role: 'STUDENT' } : { email, password };
 
         try {
-            const res = await fetch(`http://localhost:3001/api/auth/${endpoint}`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/auth/${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),

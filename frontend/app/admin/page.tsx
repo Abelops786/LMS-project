@@ -44,16 +44,16 @@ export default function AdminDashboard() {
         try {
             const token = localStorage.getItem('token');
             const headers = { 'Authorization': `Bearer ${token}` };
-
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
             const [statsRes, activityRes, healthRes, usersRes, coursesRes, batchesRes, extCertsRes, sessionsRes] = await Promise.all([
-                fetch('http://localhost:3001/api/admin/stats', { headers }),
-                fetch('http://localhost:3001/api/admin/activity', { headers }),
-                fetch('http://localhost:3001/api/admin/health', { headers }),
-                fetch('http://localhost:3001/api/admin/users', { headers }),
-                fetch('http://localhost:3001/api/courses', { headers }),
-                fetch('http://localhost:3001/api/batches', { headers }),
-                fetch('http://localhost:3001/api/external-certs/all', { headers }),
-                fetch('http://localhost:3001/api/live-sessions', { headers }),
+                fetch(`${apiUrl}/admin/stats`, { headers }),
+                fetch(`${apiUrl}/admin/activity`, { headers }),
+                fetch(`${apiUrl}/admin/health`, { headers }),
+                fetch(`${apiUrl}/admin/users`, { headers }),
+                fetch(`${apiUrl}/courses`, { headers }),
+                fetch(`${apiUrl}/batches`, { headers }),
+                fetch(`${apiUrl}/external-certs/all`, { headers }),
+                fetch(`${apiUrl}/live-sessions`, { headers }),
             ]);
 
             if (statsRes.status === 401 || usersRes.status === 401) {

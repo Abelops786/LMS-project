@@ -23,7 +23,8 @@ export default function CertificatePage() {
     useEffect(() => {
         async function fetchCert() {
             try {
-                const res = await fetch(`http://localhost:3001/api/certificates/verify/${params.id}`);
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const res = await fetch(`${apiUrl}/certificates/verify/${params.id}`);
                 const data = await res.json();
                 setCert(data);
             } catch (err) {

@@ -63,7 +63,8 @@ export default function CourseDetailPage() {
         async function fetchCourseData() {
             const token = localStorage.getItem('token');
             try {
-                const courseRes = await fetch(`http://localhost:3001/api/courses/${params.id}`);
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const courseRes = await fetch(`${apiUrl}/courses/${params.id}`);
                 const courseData = await courseRes.json();
                 setCourse(courseData);
 
@@ -76,7 +77,8 @@ export default function CourseDetailPage() {
                     }
                 }
 
-                const progressRes = await fetch(`http://localhost:3001/api/courses/progress/${params.id}`, {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const progressRes = await fetch(`${apiUrl}/courses/progress/${params.id}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const progressData: LessonProgress[] = await progressRes.json();
@@ -171,7 +173,8 @@ export default function CourseDetailPage() {
         const video = videoRef.current;
         if (!video) return;
 
-        const url = activeLesson.contentUrl || 'http://localhost:3001/api/video/hls/sample/playlist.m3u8';
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+        const url = activeLesson.contentUrl || `${apiUrl}/video/hls/sample/playlist.m3u8`;
 
         if (url.includes('.m3u8')) {
             if (Hls.isSupported()) {
@@ -231,7 +234,8 @@ export default function CourseDetailPage() {
         const token = localStorage.getItem('token');
 
         try {
-            const res = await fetch(`http://localhost:3001/api/lessons/${activeLesson.id}/engagement`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/lessons/${activeLesson.id}/engagement`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -265,7 +269,8 @@ export default function CourseDetailPage() {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const token = localStorage.getItem('token');
         try {
-            await fetch(`http://localhost:3001/api/courses/proctoring`, {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            await fetch(`${apiUrl}/courses/proctoring`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -306,7 +311,8 @@ export default function CourseDetailPage() {
             setLessonCertError(null);
             const token = localStorage.getItem('token');
             try {
-                const certRes = await fetch(`http://localhost:3001/api/certify/${params.id}`, {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const certRes = await fetch(`${apiUrl}/certify/${params.id}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -333,7 +339,8 @@ export default function CourseDetailPage() {
             const token = localStorage.getItem('token');
             try {
                 if (!activeLesson) return;
-                await fetch(`http://localhost:3001/api/courses/lessons/${activeLesson.id}/complete`, {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                await fetch(`${apiUrl}/courses/lessons/${activeLesson.id}/complete`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -343,7 +350,8 @@ export default function CourseDetailPage() {
                 });
 
                 // Refresh progress
-                const res = await fetch(`http://localhost:3001/api/courses/${params.id}`);
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                const res = await fetch(`${apiUrl}/courses/${params.id}`);
                 const courseData = await res.json();
                 if (courseData.enrollment) {
                     const progressMap: Record<string, { completed: boolean, score: number }> = {};
