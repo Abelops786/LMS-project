@@ -1,0 +1,13 @@
+{
+    "name": "u-learning-platform-root",
+    "version": "1.0.0",
+    "scripts": {
+        "start:backend": "cd backend && npm run start:dev",
+        "start:frontend": "cd frontend && npm run dev",
+        "prisma:studio": "cd backend && npx prisma studio",
+        "install:all": "npm install --prefix backend && npm install --prefix frontend"
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.0"
+    }
+}

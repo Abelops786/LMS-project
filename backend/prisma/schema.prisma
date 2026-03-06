@@ -1,0 +1,272 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+  EXTERNAL
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  DEACTIVATED
+  EX_EMPLOYEE
+}
+
+enum CourseStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+enum CertStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id              String         @id @default(uuid())
+  email           String         @unique
+  password        String
+  name            String?
+  role            Role           @default(STUDENT)
+  status          AccountStatus  @default(ACTIVE)
+  enrollments     Enrollment[]
+  certificates    Certificate[]
+  progress        LessonProgress[]
+  engagement      EngagementMetric[]
+  assessmentAttempts AssessmentAttempt[]
+  proctoringEvents  ProctoringEvent[]
+  authoredCourses   Course[]
+  managedBatches    Batch[]        @relation("TrainerBatches")
+  externalCerts     ExternalCertificate[]
+  sessionAttendance SessionAttendance[]
+  notifications     Notification[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Course {
+  id            String         @id @default(uuid())
+  title         String
+  description   String?
+  instructorId  String
+  instructor    User           @relation(fields: [instructorId], references: [id])
+  status        CourseStatus   @default(DRAFT)
+  modules       Module[]
+  enrollments   Enrollment[]
+  certificates  Certificate[]
+  quiz          Quiz?
+  batches       Batch[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Batch {
+  id          String       @id @default(uuid())
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id])
+  title       String       // e.g., "North Region - Q1 2026"
+  startDate   DateTime
+  endDate     DateTime?
+  trainerId   String?
+  trainer     User?        @relation("TrainerBatches", fields: [trainerId], references: [id])
+  enrollments Enrollment[]
+  liveSessions LiveSession[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+model Module {
+  id        String   @id @default(uuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  title     String
+  order     Int
+  lessons   Lesson[]
+}
+
+model Lesson {
+  id          String   @id @default(uuid())
+  moduleId    String
+  module      Module   @relation(fields: [moduleId], references: [id])
+  title       String
+  contentUrl  String?  // S3 or Cloudflare URL
+  contentType String   // "VIDEO" | "PDF"
+  duration    Int      @default(0) // Duration in seconds
+  order       Int
+  progress    LessonProgress[]
+  engagement  EngagementMetric[]
+}
+
+model LessonProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id])
+  isCompleted Boolean  @default(false)
+  engagementScore Float  @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, lessonId])
+}
+
+model EngagementMetric {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  lessonId        String
+  lesson          Lesson   @relation(fields: [lessonId], references: [id])
+  uniqueSeconds   Int      @default(0) // Total unique seconds watched
+  totalSeconds    Int      @default(0) // Total raw seconds (including rewatches)
+  lastPlaybackSpeed Float  @default(1.0)
+  lastPosition    Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, lessonId])
+}
+
+model Enrollment {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  batchId     String?
+  batch       Batch?    @relation(fields: [batchId], references: [id])
+  status      String   @default("ENROLLED") // "ENROLLED" | "COMPLETED" | "DROPPED"
+  progress    Float    @default(0)
+  quizScore   Float?
+  enrolledAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model Quiz {
+  id            String   @id @default(uuid())
+  courseId      String   @unique
+  course        Course   @relation(fields: [courseId], references: [id])
+  questions     Question[]
+  timeLimit     Int      // In minutes
+  passingScore  Int      @default(80)
+  attempts      AssessmentAttempt[]
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  quizId        String
+  quiz          Quiz     @relation(fields: [quizId], references: [id])
+  text          String
+  options       Json     // Array of strings
+  correctAnswer Int
+}
+
+model AssessmentAttempt {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  quizId        String
+  quiz          Quiz     @relation(fields: [quizId], references: [id])
+  score         Float
+  startTime     DateTime @default(now())
+  endTime       DateTime?
+  isPassed      Boolean  @default(false)
+  proctoringLogs ProctoringEvent[]
+}
+
+model ProctoringEvent {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  attemptId     String?
+  attempt       AssessmentAttempt? @relation(fields: [attemptId], references: [id])
+  eventType     String   // "TAB_SWITCH" | "BLUR" | "FOCUS"
+  timestamp     DateTime @default(now())
+  metadata      Json?
+}
+
+model Certificate {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  courseId       String
+  course         Course   @relation(fields: [courseId], references: [id])
+  uniqueVerifyId String   @unique
+  issueDate      DateTime @default(now())
+  pdfUrl         String
+  status         String   @default("VALID") // "VALID" | "REVOKED"
+}
+
+model ExternalCertificate {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  issuer        String
+  dateIssued    DateTime
+  credentialId  String?
+  credentialUrl String?
+  fileUrl       String?  // Path to uploaded PDF/Image
+  status        CertStatus @default(PENDING) // PENDING, APPROVED, REJECTED
+  comments      String?  // Admin feedback if rejected
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model LiveSession {
+  id          String   @id @default(uuid())
+  batchId     String
+  batch       Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  title       String   // e.g., "Week 1 - Intro to Cloud"
+  meetingUrl  String?
+  meetingId   String?  // MS Graph API Meeting ID
+  startTime   DateTime
+  endTime     DateTime
+  attendance  SessionAttendance[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SessionAttendance {
+  id                String      @id @default(uuid())
+  sessionId         String
+  session           LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinTime          DateTime?
+  leaveTime         DateTime?
+  durationInMinutes Int         @default(0)
+  createdAt         DateTime    @default(now())
+
+  @@unique([sessionId, userId])
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  ALERT
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType @default(INFO)
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
