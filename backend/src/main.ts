@@ -6,10 +6,10 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter';
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
     app.enableCors({
-        origin: [
-            'http://localhost:3000',
-            'https://mvp-project-frontend-c7vz-production.up.railway.app'
-        ],
+        origin: function (origin, callback) {
+            // Allow any origin
+            callback(null, true);
+        },
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
         credentials: true,
     });
