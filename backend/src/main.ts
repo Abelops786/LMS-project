@@ -21,7 +21,7 @@ async function bootstrap() {
     httpAdapter.get('/', (req, res) => res.send('Digitalminds API is Online 🚀'));
     app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));
 
-    const port = process.env.PORT || 3001;
+    const port = process.env.PORT || 8080;
     await app.listen(port, '0.0.0.0'); // Listen on all interfaces
     console.log(`🚀 Backend is LIVE on port: ${port}`);
     console.log(`👉 Healthy at: http://localhost:${port}/api`);
