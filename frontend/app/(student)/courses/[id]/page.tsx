@@ -77,7 +77,6 @@ export default function CourseDetailPage() {
                     }
                 }
 
-                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
                 const progressRes = await fetch(`${apiUrl}/courses/progress/${params.id}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -350,7 +349,6 @@ export default function CourseDetailPage() {
                 });
 
                 // Refresh progress
-                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
                 const res = await fetch(`${apiUrl}/courses/${params.id}`);
                 const courseData = await res.json();
                 if (courseData.enrollment) {
