@@ -22,7 +22,7 @@ import { NotificationsModule } from './notifications/notifications.module';
             serveRoot: '/local-uploads',
         }),
         BullModule.forRoot({
-            redis: {
+            redis: process.env.REDIS_URL || {
                 host: 'localhost',
                 port: 6379,
                 maxRetriesPerRequest: 0,
