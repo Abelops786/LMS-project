@@ -20,6 +20,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 export default function AdminDashboard() {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
     const [stats, setStats] = useState<any>(null);
     const [activity, setActivity] = useState<any[]>([]);
     const [health, setHealth] = useState<any>(null);
@@ -105,7 +106,7 @@ export default function AdminDashboard() {
 
     const handleToggleUser = async (id: string) => {
         const token = localStorage.getItem('token');
-        await fetch(`http://localhost:3001/api/admin/users/${id}/status`, {
+        await fetch(`${apiUrl}/admin/users/${id}/status`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -114,7 +115,7 @@ export default function AdminDashboard() {
 
     const handleReissue = async (userId: string, courseId: string) => {
         const token = localStorage.getItem('token');
-        await fetch(`http://localhost:3001/api/admin/certificates/reissue`, {
+        await fetch(`${apiUrl}/admin/certificates/reissue`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -129,7 +130,7 @@ export default function AdminDashboard() {
         if (!confirm('WARNING: THIS WILL WIPE ALL STUDENT PROGRESS AND INTEGRITY LOGS. Proceed?')) return;
 
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/users/bulk-reset`, {
+        const res = await fetch(`${apiUrl}/admin/users/bulk-reset`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -142,7 +143,7 @@ export default function AdminDashboard() {
 
     const handleFlushRedis = async () => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/engine/flush-redis`, {
+        const res = await fetch(`${apiUrl}/admin/engine/flush-redis`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -156,7 +157,7 @@ export default function AdminDashboard() {
 
     const handleRestartWorkers = async () => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/engine/restart-workers`, {
+        const res = await fetch(`${apiUrl}/admin/engine/restart-workers`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -171,7 +172,7 @@ export default function AdminDashboard() {
     const handleRevoke = async (id: string) => {
         if (!confirm('Are you sure you want to revoke this certificate? This action is permanent.')) return;
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/certificates/${id}/revoke`, {
+        const res = await fetch(`${apiUrl}/admin/certificates/${id}/revoke`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -185,7 +186,7 @@ export default function AdminDashboard() {
 
     const handleUpdateCourseStatus = async (id: string, status: string) => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/courses/${id}/status`, {
+        const res = await fetch(`${apiUrl}/admin/courses/${id}/status`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +203,7 @@ export default function AdminDashboard() {
 
     const handleUpdateExternalCertStatus = async (id: string, status: 'APPROVED' | 'REJECTED') => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/external-certs/${id}/status`, {
+        const res = await fetch(`${apiUrl}/external-certs/${id}/status`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
@@ -219,7 +220,7 @@ export default function AdminDashboard() {
 
     const handleSyncAttendance = async (sessionId: string) => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/live-sessions/${sessionId}/sync`, {
+        const res = await fetch(`${apiUrl}/live-sessions/${sessionId}/sync`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -235,7 +236,7 @@ export default function AdminDashboard() {
     const handleCreateBatch = async (e: React.FormEvent) => {
         e.preventDefault();
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/batches`, {
+        const res = await fetch(`${apiUrl}/batches`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -254,7 +255,7 @@ export default function AdminDashboard() {
     const handleDeleteBatch = async (id: string) => {
         if (!confirm('Are you sure you want to delete this batch?')) return;
         const token = localStorage.getItem('token');
-        await fetch(`http://localhost:3001/api/batches/${id}`, {
+        await fetch(`${apiUrl}/batches/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -263,7 +264,7 @@ export default function AdminDashboard() {
 
     const handleExportBatchReport = async (batchId: string) => {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/admin/reports/batch/${batchId}`, {
+        const res = await fetch(`${apiUrl}/admin/reports/batch/${batchId}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -277,7 +278,7 @@ export default function AdminDashboard() {
     const handleCreateCourse = async (e: React.FormEvent) => {
         e.preventDefault();
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/courses`, {
+        const res = await fetch(`${apiUrl}/courses`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -296,7 +297,7 @@ export default function AdminDashboard() {
     const handleUpdateCourse = async (e: React.FormEvent) => {
         e.preventDefault();
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/courses/${editingCourse.id}`, {
+        const res = await fetch(`${apiUrl}/courses/${editingCourse.id}`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
@@ -318,7 +319,7 @@ export default function AdminDashboard() {
         const title = prompt("Enter the name of the new module:");
         if (!title) return;
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/api/courses/${editingCourse.id}/modules`, {
+        const res = await fetch(`${apiUrl}/courses/${editingCourse.id}/modules`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -349,7 +350,7 @@ export default function AdminDashboard() {
 
         try {
             const token = localStorage.getItem('token');
-            const uploadRes = await fetch('http://localhost:3001/api/video/upload', {
+            const uploadRes = await fetch(apiUrl + '/video/upload', {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: formData
@@ -362,9 +363,9 @@ export default function AdminDashboard() {
 
             // Expected m3u8 url from Transcoding Worker served via custom endpoint
             const filenameWithoutExt = uploadData.filename.split('.').slice(0, -1).join('.');
-            const m3u8Url = `http://localhost:3001/api/video/hls/${filenameWithoutExt}/playlist.m3u8`;
+            const m3u8Url = `${apiUrl}/video/hls/${filenameWithoutExt}/playlist.m3u8`;
 
-            const lessonRes = await fetch(`http://localhost:3001/api/courses/modules/${moduleId}/lessons`, {
+            const lessonRes = await fetch(`${apiUrl}/courses/modules/${moduleId}/lessons`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1074,7 +1075,7 @@ export default function AdminDashboard() {
                                                                     JSON.parse(questionsJson);
 
                                                                     const token = localStorage.getItem('token');
-                                                                    const lessonRes = await fetch(`http://localhost:3001/api/courses/modules/${mod.id}/lessons`, {
+                                                                    const lessonRes = await fetch(`${apiUrl}/courses/modules/${mod.id}/lessons`, {
                                                                         method: 'POST',
                                                                         headers: {
                                                                             'Content-Type': 'application/json',
@@ -1120,7 +1121,7 @@ export default function AdminDashboard() {
                                                                 onClick={async () => {
                                                                     if (confirm(`Delete lesson "${lesson.title}"?`)) {
                                                                         const token = localStorage.getItem('token');
-                                                                        await fetch(`http://localhost:3001/api/courses/lessons/${lesson.id}`, {
+                                                                        await fetch(`${apiUrl}/courses/lessons/${lesson.id}`, {
                                                                             method: 'DELETE',
                                                                             headers: { 'Authorization': `Bearer ${token}` }
                                                                         });

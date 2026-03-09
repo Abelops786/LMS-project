@@ -40,7 +40,7 @@ export default function CertificateVault() {
                         id: 'ABC-123',
                         uniqueVerifyId: 'NOV-882X',
                         issueDate: new Date().toISOString(),
-                        pdfUrl: 'http://localhost:3001/local-uploads/ABC-123.pdf',
+                        pdfUrl: `${apiUrl.replace('/api', '')}/local-uploads/ABC-123.pdf`,
                         course: {
                             title: 'Corporate Compliance 101',
                             description: 'Advanced regulatory framework and ethical standards for enterprise environments.'
