@@ -160,64 +160,20 @@ export class LiveSessionsService {
     };
   }
 
-  async scheduleMeeting(data: { batchId: string; title: string; startTime: string; endTime: string }) {
-    const tenantId = process.env.AZURE_TENANT_ID;
-    const clientId = process.env.AZURE_CLIENT_ID;
-    const clientSecret = process.env.AZURE_CLIENT_SECRET;
-
-    if (!tenantId || !clientId || !clientSecret) {
-      throw new Error('Azure/Teams configuration missing');
+  async scheduleMeeting(data: { batchId: string; title: string; startTime: string; endTime: string; meetingUrl: string }) {
+    if (!data.meetingUrl) {
+      throw new BadRequestException('A meeting URL is required.');
     }
 
-    try {
-      const cca = new ConfidentialClientApplication({
-        auth: { clientId, authority: `https://login.microsoftonline.com/${tenantId}`, clientSecret }
-      });
-
-      const token = await cca.acquireTokenByClientCredential({
-        scopes: ['https://graph.microsoft.com/.default'],
-      });
-
-      const graphClient = Client.init({
-        authProvider: (done) => done(null, token.accessToken)
-      });
-
-      // To use Application permissions for onlineMeetings, you must use /users/{userId}/onlineMeetings
-      // Let's first fetch the first user in the tenant to act as the organizer
-      const usersResponse = await graphClient.api('/users').select('id,userPrincipalName').top(1).get();
-      if (!usersResponse.value || usersResponse.value.length === 0) {
-        throw new Error('No users found in the Azure AD tenant to act as the meeting organizer.');
-      }
-      const organizerId = usersResponse.value[0].id;
-
-      // Create online meeting on behalf of the organizer
-      const meeting = await graphClient.api(`/users/${organizerId}/onlineMeetings`).post({
-        startDateTime: new Date(data.startTime).toISOString(),
-        endDateTime: new Date(data.endTime).toISOString(),
-        subject: data.title,
-      });
-
-      // Save to DB
-      return await this.prisma.liveSession.create({
-        data: {
-          batchId: data.batchId,
-          title: data.title,
-          startTime: new Date(data.startTime),
-          endTime: new Date(data.endTime),
-          meetingUrl: meeting.joinWebUrl,
-          meetingId: meeting.id,
-        },
-      });
-    } catch (error: any) {
-      console.error("MS Graph Scheduling Error:", error);
-      let errorMsg = error.message;
-      if (error.body) {
-        errorMsg += ' - ' + JSON.stringify(error.body);
-      } else if (error.response && error.response.text) {
-        errorMsg += ' - ' + await error.response.text();
-      }
-      throw new BadRequestException(`Failed to schedule MS Teams meeting: ${errorMsg}`);
-    }
+    return this.prisma.liveSession.create({
+      data: {
+        batchId: data.batchId,
+        title: data.title,
+        startTime: new Date(data.startTime),
+        endTime: new Date(data.endTime),
+        meetingUrl: data.meetingUrl,
+      },
+    });
   }
 
   async remove(id: string) {

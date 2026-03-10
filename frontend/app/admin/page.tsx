@@ -41,7 +41,7 @@ export default function AdminDashboard() {
     const [uploadingVideoModuleId, setUploadingVideoModuleId] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [showLiveSessionModal, setShowLiveSessionModal] = useState(false);
-    const [newLiveSession, setNewLiveSession] = useState({ title: '', batchId: '', startTime: '', endTime: '' });
+    const [newLiveSession, setNewLiveSession] = useState({ title: '', batchId: '', startTime: '', endTime: '', meetingUrl: '' });
 
     const fetchData = async () => {
         try {
@@ -249,7 +249,7 @@ export default function AdminDashboard() {
 
         if (res.ok) {
             setShowLiveSessionModal(false);
-            setNewLiveSession({ title: '', batchId: '', startTime: '', endTime: '' });
+            setNewLiveSession({ title: '', batchId: '', startTime: '', endTime: '', meetingUrl: '' });
             fetchData();
         } else {
             const err = await res.json();
@@ -1401,6 +1401,19 @@ export default function AdminDashboard() {
                                         className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Meeting URL</label>
+                                <input
+                                    required
+                                    type="url"
+                                    value={newLiveSession.meetingUrl}
+                                    onChange={(e) => setNewLiveSession({ ...newLiveSession, meetingUrl: e.target.value })}
+                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold"
+                                    placeholder="https://teams.microsoft.com/l/meetup-join/..."
+                                />
+                                <p className="text-[10px] text-slate-600">Paste any meeting link — Teams, Zoom, Google Meet, etc.</p>
                             </div>
 
                             <div className="flex gap-4 pt-6">
