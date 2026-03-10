@@ -1,5 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
+import { ConfidentialClientApplication } from '@azure/msal-node';
+import { Client } from '@microsoft/microsoft-graph-client';
+import 'isomorphic-fetch';
 
 @Injectable()
 export class LiveSessionsService {
@@ -54,67 +57,108 @@ export class LiveSessionsService {
   async syncAttendance(sessionId: string) {
     const session = await this.prisma.liveSession.findUnique({
       where: { id: sessionId },
-      include: {
-        batch: {
-          include: {
-            enrollments: {
-              include: { user: true }
-            }
-          }
-        }
-      }
     });
 
     if (!session) throw new NotFoundException('Live session not found');
+    if (!session.meetingLink) throw new BadRequestException('No meeting link found for this session');
 
-    // Simulate calling MS Graph API: GET /users/{userId}/onlineMeetings/{meetingId}/attendanceReports
-    // We will randomly assign 70-100% of enrolled students as having attended
+    // Extract meeting ID from link (Teams join URL)
+    // Format usually: https://teams.microsoft.com/l/meetup-join/...
+    // We need the encoded meeting ID or use the onlineMeetings API
 
-    const enrolledStudents = session.batch.enrollments.map((e) => e.user);
-    const mockAttendanceRecords = [];
+    // For Production, we expect the user to have configured these ENV vars
+    const tenantId = process.env.AZURE_TENANT_ID;
+    const clientId = process.env.AZURE_CLIENT_ID;
+    const clientSecret = process.env.AZURE_CLIENT_SECRET;
 
-    for (const student of enrolledStudents) {
-      // 80% chance they attended
-      const attended = Math.random() > 0.2;
-
-      if (attended) {
-        // Duration between 30 and 120 minutes
-        const duration = Math.floor(Math.random() * 90) + 30;
-
-        mockAttendanceRecords.push({
-          sessionId: session.id,
-          userId: student.id,
-          joinTime: session.startTime,
-          leaveTime: new Date(session.startTime.getTime() + duration * 60000),
-          durationInMinutes: duration,
-        });
-      }
+    if (!tenantId || !clientId || !clientSecret) {
+      throw new Error('Azure/Teams configuration missing in environment variables');
     }
 
-    // Upsert into SessionAttendance using Prisma transaction
-    const results = await this.prisma.$transaction(
-      mockAttendanceRecords.map((record) =>
-        this.prisma.sessionAttendance.upsert({
+    const msalConfig = {
+      auth: {
+        clientId,
+        authority: `https://login.microsoftonline.com/${tenantId}`,
+        clientSecret,
+      }
+    };
+
+    const cca = new ConfidentialClientApplication(msalConfig);
+    const tokenResponse = await cca.acquireTokenByClientCredential({
+      scopes: ['https://graph.microsoft.com/.default'],
+    });
+
+    const graphClient = Client.init({
+      authProvider: (done) => {
+        done(null, tokenResponse.accessToken);
+      },
+    });
+
+    // 1. Find the onlineMeeting by joinWebUrl
+    const meetings = await graphClient.api('/communications/onlineMeetings')
+      .filter(`joinWebUrl eq '${session.meetingLink}'`)
+      .get();
+
+    if (!meetings.value || meetings.value.length === 0) {
+      throw new Error('Could not find the MS Teams meeting via Graph API. Ensure the link is correct.');
+    }
+
+    const meetingId = meetings.value[0].id;
+
+    // 2. Get attendance reports
+    const reports = await graphClient.api(`/communications/onlineMeetings/${meetingId}/attendanceReports`)
+      .get();
+
+    if (!reports.value || reports.value.length === 0) {
+      return { message: 'No attendance reports found yet for this meeting.', syncedCount: 0 };
+    }
+
+    // Get the latest report
+    const latestReportId = reports.value[reports.value.length - 1].id;
+    const details = await graphClient.api(`/communications/onlineMeetings/${meetingId}/attendanceReports/${latestReportId}/attendanceRecords`)
+      .get();
+
+    const attendanceRecords = details.value;
+    const syncedRecords = [];
+
+    for (const record of attendanceRecords) {
+      // Find user by email or upn
+      const user = await this.prisma.user.findFirst({
+        where: { email: { equals: record.identity.displayName, mode: 'insensitive' } }
+        // Note: Graph API might use different identifiers, usually attendance record has identity
+      });
+
+      if (user) {
+        const duration = Math.floor(record.totalAttendanceInSeconds / 60);
+
+        const result = await this.prisma.sessionAttendance.upsert({
           where: {
             sessionId_userId: {
-              sessionId: record.sessionId,
-              userId: record.userId
+              sessionId: session.id,
+              userId: user.id
             }
           },
           update: {
-            durationInMinutes: record.durationInMinutes,
-            joinTime: record.joinTime,
-            leaveTime: record.leaveTime
+            durationInMinutes: duration,
+            joinTime: new Date(record.attendanceIntervals[0].joinDateTime),
+            leaveTime: new Date(record.attendanceIntervals[record.attendanceIntervals.length - 1].leaveDateTime)
           },
-          create: record
-        })
-      )
-    );
+          create: {
+            sessionId: session.id,
+            userId: user.id,
+            durationInMinutes: duration,
+            joinTime: new Date(record.attendanceIntervals[0].joinDateTime),
+            leaveTime: new Date(record.attendanceIntervals[record.attendanceIntervals.length - 1].leaveDateTime)
+          }
+        });
+        syncedRecords.push(result);
+      }
+    }
 
     return {
-      message: `Successfully synchronized MS Teams attendance`,
-      syncedCount: results.length,
-      totalEnrolled: enrolledStudents.length,
+      message: `Successfully synchronized MS Teams attendance from Microsoft Graph`,
+      syncedCount: syncedRecords.length,
+      totalGraphRecords: attendanceRecords.length,
     };
   }
 
