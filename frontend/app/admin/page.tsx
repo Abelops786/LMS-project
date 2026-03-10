@@ -1270,10 +1270,10 @@ export default function AdminDashboard() {
                                     required
                                     value={newBatch.courseId}
                                     onChange={(e) => setNewBatch({ ...newBatch, courseId: e.target.value })}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold"
+                                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold text-white appearance-none cursor-pointer"
                                 >
-                                    <option value="">Select Course...</option>
-                                    {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+                                    <option value="" className="bg-slate-900 text-white">Select Course...</option>
+                                    {courses.map(c => <option key={c.id} value={c.id} className="bg-slate-900 text-white">{c.title}</option>)}
                                 </select>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
@@ -1292,11 +1292,11 @@ export default function AdminDashboard() {
                                     <select
                                         value={newBatch.trainerId}
                                         onChange={(e) => setNewBatch({ ...newBatch, trainerId: e.target.value })}
-                                        className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold"
+                                        className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold text-white appearance-none cursor-pointer"
                                     >
-                                        <option value="">Auto-Assign...</option>
+                                        <option value="" className="bg-slate-900 text-white">Auto-Assign...</option>
                                         {users.filter(u => u.role === 'INSTRUCTOR' || u.role === 'ADMIN').map(u => (
-                                            <option key={u.id} value={u.id}>{u.name || u.email}</option>
+                                            <option key={u.id} value={u.id} className="bg-slate-900 text-white">{u.name || u.email}</option>
                                         ))}
                                     </select>
                                 </div>
