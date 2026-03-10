@@ -71,6 +71,49 @@ export class CertService {
     }
 
     /**
+     * Guard: Checks if the student has attended at least 50% of live sessions
+     * for their enrolled batch, with a minimum duration of 30 minutes per session.
+     */
+    async checkLiveAttendanceGuard(userId: string, courseId: string): Promise<{ passed: boolean; message?: string }> {
+        const enrollment = await this.prisma.enrollment.findUnique({
+            where: { userId_courseId: { userId, courseId } },
+            include: { batch: true }
+        });
+
+        if (!enrollment || !enrollment.batchId) {
+            return { passed: true };
+        }
+
+        const sessions = await this.prisma.liveSession.findMany({
+            where: { batchId: enrollment.batchId }
+        });
+
+        if (sessions.length === 0) return { passed: true };
+
+        const attendance = await this.prisma.sessionAttendance.findMany({
+            where: {
+                userId,
+                sessionId: { in: sessions.map(s => s.id) }
+            }
+        });
+
+        const MIN_DURATION_MINS = 30;
+        const validAttendanceCount = attendance.filter(a => a.durationInMinutes >= MIN_DURATION_MINS).length;
+        const attendancePercent = (validAttendanceCount / sessions.length) * 100;
+
+        console.log(`[LiveCertGuard] User ${userId}: ${attendancePercent.toFixed(1)}% attendance (${validAttendanceCount}/${sessions.length} sessions)`);
+
+        if (attendancePercent < 50) {
+            return {
+                passed: false,
+                message: `Live training requirements not met. You have successfully attended ${validAttendanceCount} out of ${sessions.length} virtual MS Teams sessions. Certification requires at least 50% attendance with minimum 30-minute participation per session.`
+            };
+        }
+
+        return { passed: true };
+    }
+
+    /**
      * Main certificate creator: generates PDF with PDFKit + QR code and stores it locally.
      */
     async createCertificate(userId: string, courseId: string): Promise<any> {

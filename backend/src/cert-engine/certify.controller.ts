@@ -62,6 +62,17 @@ export class CertifyController {
         }
         // ────────────────────────────────────────────────────────────
 
+        // ────── LIVE ATTENDANCE GUARD (VIRTUAL SESSIONS) ────────────
+        const liveGuard = await this.certService.checkLiveAttendanceGuard(userId, courseId);
+        if (!liveGuard.passed) {
+            return {
+                success: false,
+                reason: 'LIVE_ATTENDANCE_GUARD_FAILED',
+                message: liveGuard.message
+            };
+        }
+        // ────────────────────────────────────────────────────────────
+
         // Generate the certificate directly (synchronous, no queue needed for MVP)
         try {
             console.log(`[Certify] Generating certificate for user ${userId} in course ${courseId}`);
