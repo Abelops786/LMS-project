@@ -40,6 +40,8 @@ export default function AdminDashboard() {
     const [editingCourse, setEditingCourse] = useState<any>(null);
     const [uploadingVideoModuleId, setUploadingVideoModuleId] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
+    const [showLiveSessionModal, setShowLiveSessionModal] = useState(false);
+    const [newLiveSession, setNewLiveSession] = useState({ title: '', batchId: '', startTime: '', endTime: '' });
 
     const fetchData = async () => {
         try {
@@ -230,6 +232,28 @@ export default function AdminDashboard() {
             fetchData();
         } else {
             alert('❌ Failed to sync attendance from MS Teams.');
+        }
+    };
+
+    const handleCreateLiveSession = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/live-sessions/schedule`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(newLiveSession)
+        });
+
+        if (res.ok) {
+            setShowLiveSessionModal(false);
+            setNewLiveSession({ title: '', batchId: '', startTime: '', endTime: '' });
+            fetchData();
+        } else {
+            const err = await res.json();
+            alert(`Failed to schedule meeting: ${err.message || 'Unknown error'}`);
         }
     };
 
@@ -757,6 +781,7 @@ export default function AdminDashboard() {
                                 <p className="text-xs text-slate-500 font-medium">Schedule online meetings and automate attendance tracking via Microsoft Graph API.</p>
                             </div>
                             <button
+                                onClick={() => setShowLiveSessionModal(true)}
                                 className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20"
                             >
                                 Schedule MS Teams Meeting
@@ -773,7 +798,7 @@ export default function AdminDashboard() {
                                             {session.status}
                                         </span>
                                     </div>
-                                    <h3 className="font-black italic text-lg mb-1 truncate">{session.meetingLink ? <a href={session.meetingLink} target="_blank" className="hover:text-indigo-400 transition-colors">Join Meeting</a> : 'No Link Provided'}</h3>
+                                    <h3 className="font-black italic text-lg mb-1 truncate">{session.meetingUrl ? <a href={session.meetingUrl} target="_blank" className="hover:text-indigo-400 transition-colors">Join Meeting</a> : 'No Link Provided'}</h3>
                                     <p className="text-xs text-slate-500 font-medium mb-4">Batch: <span className="text-indigo-400">{session.batch?.title || 'Unknown'}</span></p>
 
                                     <div className="space-y-2 mb-6 text-[10px] font-black uppercase tracking-widest text-slate-500">
@@ -1315,6 +1340,82 @@ export default function AdminDashboard() {
                                     className="flex-1 bg-emerald-600 hover:bg-emerald-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-600/20 transition-all"
                                 >
                                     Activate Batch
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            {/* Live Session Scheduling Modal */}
+            {showLiveSessionModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60 animate-in fade-in duration-300">
+                    <div className="glass w-full max-w-lg rounded-[3rem] border border-white/10 p-12 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-500">
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 blur-[100px] -mr-32 -mt-32" />
+
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter mb-8">Schedule Teams Meeting</h2>
+
+                        <form onSubmit={handleCreateLiveSession} className="space-y-6">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Meeting Title</label>
+                                <input
+                                    required
+                                    type="text"
+                                    value={newLiveSession.title}
+                                    onChange={(e) => setNewLiveSession({ ...newLiveSession, title: e.target.value })}
+                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold"
+                                    placeholder="e.g. Q&A Session - Week 1"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Select Batch</label>
+                                <select
+                                    required
+                                    value={newLiveSession.batchId}
+                                    onChange={(e) => setNewLiveSession({ ...newLiveSession, batchId: e.target.value })}
+                                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold text-white appearance-none cursor-pointer"
+                                >
+                                    <option value="" className="bg-slate-900 text-white">Select Batch...</option>
+                                    {batches.map(b => (
+                                        <option key={b.id} value={b.id} className="bg-slate-900 text-white">{b.title} ({b.course.title})</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Start Time</label>
+                                    <input
+                                        required
+                                        type="datetime-local"
+                                        value={newLiveSession.startTime}
+                                        onChange={(e) => setNewLiveSession({ ...newLiveSession, startTime: e.target.value })}
+                                        className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">End Time</label>
+                                    <input
+                                        required
+                                        type="datetime-local"
+                                        value={newLiveSession.endTime}
+                                        onChange={(e) => setNewLiveSession({ ...newLiveSession, endTime: e.target.value })}
+                                        className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-indigo-500 transition-all font-bold"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex gap-4 pt-6">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLiveSessionModal(false)}
+                                    className="flex-1 bg-white/5 hover:bg-white/10 py-5 rounded-3xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all"
+                                >
+                                    Abort
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-indigo-600 hover:bg-indigo-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all"
+                                >
+                                    Schedule
                                 </button>
                             </div>
                         </form>

@@ -60,12 +60,11 @@ export class LiveSessionsService {
     });
 
     if (!session) throw new NotFoundException('Live session not found');
-    if (!session.meetingLink) throw new BadRequestException('No meeting link found for this session');
+    if (!session.meetingUrl) throw new BadRequestException('No meeting URL found for this session');
 
     // Extract meeting ID from link (Teams join URL)
     // Format usually: https://teams.microsoft.com/l/meetup-join/...
-    // We need the encoded meeting ID or use the onlineMeetings API
-
+    
     // For Production, we expect the user to have configured these ENV vars
     const tenantId = process.env.AZURE_TENANT_ID;
     const clientId = process.env.AZURE_CLIENT_ID;
@@ -96,7 +95,7 @@ export class LiveSessionsService {
 
     // 1. Find the onlineMeeting by joinWebUrl
     const meetings = await graphClient.api('/communications/onlineMeetings')
-      .filter(`joinWebUrl eq '${session.meetingLink}'`)
+      .filter(`joinWebUrl eq '${session.meetingUrl}'`)
       .get();
 
     if (!meetings.value || meetings.value.length === 0) {
@@ -125,7 +124,6 @@ export class LiveSessionsService {
       // Find user by email or upn
       const user = await this.prisma.user.findFirst({
         where: { email: { equals: record.identity.displayName, mode: 'insensitive' } }
-        // Note: Graph API might use different identifiers, usually attendance record has identity
       });
 
       if (user) {
@@ -160,6 +158,47 @@ export class LiveSessionsService {
       syncedCount: syncedRecords.length,
       totalGraphRecords: attendanceRecords.length,
     };
+  }
+
+  async scheduleMeeting(data: { batchId: string; title: string; startTime: string; endTime: string }) {
+    const tenantId = process.env.AZURE_TENANT_ID;
+    const clientId = process.env.AZURE_CLIENT_ID;
+    const clientSecret = process.env.AZURE_CLIENT_SECRET;
+
+    if (!tenantId || !clientId || !clientSecret) {
+      throw new Error('Azure/Teams configuration missing');
+    }
+
+    const cca = new ConfidentialClientApplication({
+      auth: { clientId, authority: `https://login.microsoftonline.com/${tenantId}`, clientSecret }
+    });
+
+    const token = await cca.acquireTokenByClientCredential({
+      scopes: ['https://graph.microsoft.com/.default'],
+    });
+
+    const graphClient = Client.init({
+      authProvider: (done) => done(null, token.accessToken)
+    });
+
+    // Create online meeting
+    const meeting = await graphClient.api('/communications/onlineMeetings').post({
+      startDateTime: new Date(data.startTime).toISOString(),
+      endDateTime: new Date(data.endTime).toISOString(),
+      subject: data.title,
+    });
+
+    // Save to DB
+    return this.prisma.liveSession.create({
+      data: {
+        batchId: data.batchId,
+        title: data.title,
+        startTime: new Date(data.startTime),
+        endTime: new Date(data.endTime),
+        meetingUrl: meeting.joinWebUrl,
+        meetingId: meeting.id,
+      },
+    });
   }
 
   async remove(id: string) {

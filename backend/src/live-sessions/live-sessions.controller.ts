@@ -21,6 +21,12 @@ export class LiveSessionsController {
   }
 
   @Roles('ADMIN', 'INSTRUCTOR')
+  @Post('schedule')
+  schedule(@Body() scheduleDto: any) {
+    return this.liveSessionsService.scheduleMeeting(scheduleDto);
+  }
+
+  @Roles('ADMIN', 'INSTRUCTOR')
   @Get('batch/:batchId')
   findAllByBatch(@Param('batchId') batchId: string) {
     return this.liveSessionsService.findAllByBatch(batchId);
