@@ -782,7 +782,7 @@ export default function AdminDashboard() {
                             </div>
                             <button
                                 onClick={() => setShowLiveSessionModal(true)}
-                                className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20"
+                                className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20 cursor-pointer"
                             >
                                 Schedule MS Teams Meeting
                             </button>
@@ -1430,7 +1430,7 @@ function NavItem({ icon, label, active = false, onClick }: { icon: React.ReactNo
     return (
         <button
             onClick={onClick}
-            className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group ${active ? 'bg-emerald-600 text-white shadow-[0_10px_25px_rgba(37,99,235,0.3)]' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
+            className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group cursor-pointer ${active ? 'bg-emerald-600 text-white shadow-[0_10px_25px_rgba(37,99,235,0.3)]' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
         >
             <div className={`${active ? 'text-white' : 'text-slate-500 group-hover:text-emerald-400'} transition-colors`}>{icon}</div>
             <span className="font-bold text-sm uppercase tracking-widest">{label}</span>
