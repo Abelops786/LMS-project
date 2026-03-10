@@ -50,6 +50,12 @@ export class CoursesController {
         return this.coursesService.update(id, body);
     }
 
+    @Delete(':id')
+    @UseGuards(JwtAuthGuard)
+    async remove(@Param('id') id: string) {
+        return this.coursesService.remove(id);
+    }
+
     @Post(':id/modules')
     @UseGuards(JwtAuthGuard)
     async createModule(@Param('id') courseId: string, @Body() body: any) {
@@ -60,6 +66,12 @@ export class CoursesController {
     @UseGuards(JwtAuthGuard)
     async createLesson(@Param('moduleId') moduleId: string, @Body() body: any) {
         return this.coursesService.createLesson(moduleId, body);
+    }
+
+    @Patch('lessons/:lessonId')
+    @UseGuards(JwtAuthGuard)
+    async updateLesson(@Param('lessonId') lessonId: string, @Body() body: any) {
+        return this.coursesService.updateLesson(lessonId, body);
     }
 
     @Delete('lessons/:lessonId')

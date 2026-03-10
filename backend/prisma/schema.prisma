@@ -77,7 +77,7 @@ model Course {
 model Batch {
   id          String       @id @default(uuid())
   courseId    String
-  course      Course       @relation(fields: [courseId], references: [id])
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title       String       // e.g., "North Region - Q1 2026"
   startDate   DateTime
   endDate     DateTime?
@@ -91,7 +91,7 @@ model Batch {
 model Module {
   id        String   @id @default(uuid())
   courseId  String
-  course    Course   @relation(fields: [courseId], references: [id])
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title     String
   order     Int
   lessons   Lesson[]
@@ -100,7 +100,7 @@ model Module {
 model Lesson {
   id          String   @id @default(uuid())
   moduleId    String
-  module      Module   @relation(fields: [moduleId], references: [id])
+  module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   title       String
   contentUrl  String?  // S3 or Cloudflare URL
   contentType String   // "VIDEO" | "PDF"
@@ -115,7 +115,7 @@ model LessonProgress {
   userId      String
   user        User     @relation(fields: [userId], references: [id])
   lessonId    String
-  lesson      Lesson   @relation(fields: [lessonId], references: [id])
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   isCompleted Boolean  @default(false)
   engagementScore Float  @default(0)
   updatedAt   DateTime @updatedAt
@@ -143,7 +143,7 @@ model Enrollment {
   userId      String
   user        User     @relation(fields: [userId], references: [id])
   courseId    String
-  course      Course   @relation(fields: [courseId], references: [id])
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   batchId     String?
   batch       Batch?    @relation(fields: [batchId], references: [id])
   status      String   @default("ENROLLED") // "ENROLLED" | "COMPLETED" | "DROPPED"
@@ -158,7 +158,7 @@ model Enrollment {
 model Quiz {
   id            String   @id @default(uuid())
   courseId      String   @unique
-  course        Course   @relation(fields: [courseId], references: [id])
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   questions     Question[]
   timeLimit     Int      // In minutes
   passingScore  Int      @default(80)
@@ -168,7 +168,7 @@ model Quiz {
 model Question {
   id            String   @id @default(uuid())
   quizId        String
-  quiz          Quiz     @relation(fields: [quizId], references: [id])
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   text          String
   options       Json     // Array of strings
   correctAnswer Int
@@ -179,7 +179,7 @@ model AssessmentAttempt {
   userId        String
   user          User     @relation(fields: [userId], references: [id])
   quizId        String
-  quiz          Quiz     @relation(fields: [quizId], references: [id])
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   score         Float
   startTime     DateTime @default(now())
   endTime       DateTime?
@@ -192,7 +192,7 @@ model ProctoringEvent {
   userId        String
   user          User     @relation(fields: [userId], references: [id])
   attemptId     String?
-  attempt       AssessmentAttempt? @relation(fields: [attemptId], references: [id])
+  attempt       AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   eventType     String   // "TAB_SWITCH" | "BLUR" | "FOCUS"
   timestamp     DateTime @default(now())
   metadata      Json?
@@ -203,7 +203,7 @@ model Certificate {
   userId         String
   user           User     @relation(fields: [userId], references: [id])
   courseId       String
-  course         Course   @relation(fields: [courseId], references: [id])
+  course         Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   uniqueVerifyId String   @unique
   issueDate      DateTime @default(now())
   pdfUrl         String

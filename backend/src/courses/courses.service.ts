@@ -155,6 +155,19 @@ export class CoursesService {
         });
     }
 
+    async updateLesson(lessonId: string, data: any) {
+        return this.prisma.lesson.update({
+            where: { id: lessonId },
+            data
+        });
+    }
+
+    async remove(id: string) {
+        return this.prisma.course.delete({
+            where: { id }
+        });
+    }
+
     async recordProctoringEvent(userId: string, data: { attemptId?: string, eventType: string, metadata?: any }) {
         return this.prisma.proctoringEvent.create({
             data: {

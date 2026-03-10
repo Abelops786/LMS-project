@@ -315,6 +315,62 @@ export default function AdminDashboard() {
         }
     };
 
+    const handleDeleteCourse = async (id: string) => {
+        if (!confirm('WARNING: THIS WILL PERMANENTLY WIPE THIS COURSE AND ALL STUDENT DATA. Proceed?')) return;
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/courses/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            setEditingCourse(null);
+            fetchData();
+        } else {
+            alert('Failed to delete course.');
+        }
+    };
+
+    const handleUpdateLesson = async (lesson: any, moduleId: string) => {
+        const token = localStorage.getItem('token');
+        let newTitle = prompt("Update Lesson Title:", lesson.title);
+        if (!newTitle) return;
+
+        let updateData: any = { title: newTitle };
+
+        if (lesson.contentType === 'ASSESSMENT') {
+            const questionsJson = prompt(`Update Assessment JSON Questions:`, lesson.contentUrl);
+            if (questionsJson) {
+                try {
+                    JSON.parse(questionsJson);
+                    updateData.contentUrl = questionsJson;
+                } catch (e) {
+                    alert("Invalid JSON format. Assessment content not updated.");
+                }
+            }
+        }
+
+        const res = await fetch(`${apiUrl}/courses/lessons/${lesson.id}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(updateData)
+        });
+
+        if (res.ok) {
+            const updatedLesson = await res.json();
+            if (editingCourse) {
+                const updatedModules = editingCourse.modules.map((m: any) => {
+                    if (m.id === moduleId) return { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? updatedLesson : l) };
+                    return m;
+                });
+                setEditingCourse({ ...editingCourse, modules: updatedModules });
+            }
+            fetchData();
+        }
+    };
+
     const handleAddModule = async () => {
         const title = prompt("Enter the name of the new module:");
         if (!title) return;
@@ -1118,6 +1174,14 @@ export default function AdminDashboard() {
                                                             </span>
                                                             <button
                                                                 type="button"
+                                                                onClick={() => handleUpdateLesson(lesson, mod.id)}
+                                                                className="text-slate-500 hover:text-emerald-400 transition-colors p-1 flex items-center justify-center font-bold text-xs"
+                                                                title="Edit Content"
+                                                            >
+                                                                ✎
+                                                            </button>
+                                                            <button
+                                                                type="button"
                                                                 onClick={async () => {
                                                                     if (confirm(`Delete lesson "${lesson.title}"?`)) {
                                                                         const token = localStorage.getItem('token');
@@ -1166,6 +1230,13 @@ export default function AdminDashboard() {
                                     className="flex-1 bg-amber-600 hover:bg-amber-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-amber-600/20 transition-all text-white"
                                 >
                                     Commit Changes
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDeleteCourse(editingCourse.id)}
+                                    className="flex-1 bg-rose-600 hover:bg-rose-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-rose-600/20 transition-all text-white"
+                                >
+                                    Delete Protocol
                                 </button>
                             </div>
                         </form>
