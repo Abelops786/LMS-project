@@ -68,11 +68,11 @@ export default function StudentLiveSessionsPage() {
                 <div className="space-y-2 mb-5">
                     <div className="flex items-center gap-2 text-slate-500 text-xs">
                         <Calendar size={13} />
-                        <span>{start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                        <span>{start.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-500 text-xs">
                         <Clock size={13} />
-                        <span>{start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} – {end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>{start.toLocaleTimeString('en-US', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' })} (UTC) – {end.toLocaleTimeString('en-US', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' })} (UTC)</span>
                     </div>
                 </div>
 

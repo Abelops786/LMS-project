@@ -848,7 +848,7 @@ export default function AdminDashboard() {
                                     <div className="space-y-2 mb-6 text-[10px] font-black uppercase tracking-widest text-slate-500">
                                         <div className="flex justify-between border-b border-white/5 pb-2">
                                             <span>Starts at</span>
-                                            <span className="text-white font-mono">{new Date(session.startTime).toLocaleString()}</span>
+                                            <span className="text-white font-mono">{new Date(session.startTime).toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'short', timeStyle: 'medium' })} (UTC)</span>
                                         </div>
                                         <div className="flex justify-between border-b border-white/5 pb-2">
                                             <span>Sync Status</span>
