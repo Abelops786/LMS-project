@@ -42,6 +42,9 @@ export default function AdminDashboard() {
     const [uploadProgress, setUploadProgress] = useState(0);
     const [showLiveSessionModal, setShowLiveSessionModal] = useState(false);
     const [newLiveSession, setNewLiveSession] = useState({ title: '', batchId: '', startTime: '', endTime: '', meetingUrl: '' });
+    const [showEnrollmentModal, setShowEnrollmentModal] = useState(false);
+    const [enrollUserId, setEnrollUserId] = useState('');
+    const [enrollBatchId, setEnrollBatchId] = useState('');
 
     const fetchData = async () => {
         try {
@@ -284,6 +287,29 @@ export default function AdminDashboard() {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         fetchData();
+    };
+
+    const handleEnrollStudent = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/admin/enrollments`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ userId: enrollUserId, batchId: enrollBatchId })
+        });
+
+        if (res.ok) {
+            setShowEnrollmentModal(false);
+            setEnrollUserId('');
+            setEnrollBatchId('');
+            fetchData();
+            alert('Student successfully enrolled and dashboard updated.');
+        } else {
+            alert('Failed to enroll student.');
+        }
     };
 
     const handleDeleteSession = async (id: string) => {
@@ -740,12 +766,20 @@ export default function AdminDashboard() {
                                 <h2 className="text-xl font-black italic uppercase tracking-wider">Active Batches</h2>
                                 <p className="text-xs text-slate-500 font-medium">Manage scheduled course deliveries and student cohorts.</p>
                             </div>
-                            <button
-                                onClick={() => setShowBatchModal(true)}
-                                className="bg-emerald-600 hover:bg-emerald-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20"
-                            >
-                                Create New Batch
-                            </button>
+                            <div className="flex gap-4">
+                                <button
+                                    onClick={() => setShowEnrollmentModal(true)}
+                                    className="bg-blue-600 hover:bg-blue-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 cursor-pointer"
+                                >
+                                    Enroll Student
+                                </button>
+                                <button
+                                    onClick={() => setShowBatchModal(true)}
+                                    className="bg-emerald-600 hover:bg-emerald-500 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20 cursor-pointer"
+                                >
+                                    Create New Batch
+                                </button>
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {batches.map((b: any) => (
@@ -1439,15 +1473,72 @@ export default function AdminDashboard() {
                                 <button
                                     type="button"
                                     onClick={() => setShowLiveSessionModal(false)}
-                                    className="flex-1 bg-white/5 hover:bg-white/10 py-5 rounded-3xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all"
+                                    className="flex-1 bg-white/5 hover:bg-white/10 py-5 rounded-3xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all cursor-pointer"
                                 >
                                     Abort
                                 </button>
                                 <button
                                     type="submit"
-                                    className="flex-1 bg-indigo-600 hover:bg-indigo-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all"
+                                    className="flex-1 bg-indigo-600 hover:bg-indigo-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all cursor-pointer"
                                 >
                                     Schedule
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            {/* Enrollment Modal */}
+            {showEnrollmentModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60 animate-in fade-in duration-300">
+                    <div className="glass w-full max-w-lg rounded-[3rem] border border-white/10 p-12 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-500">
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 blur-[100px] -mr-32 -mt-32" />
+
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter mb-8">Enroll Student</h2>
+
+                        <form onSubmit={handleEnrollStudent} className="space-y-6">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Select Student</label>
+                                <select
+                                    required
+                                    value={enrollUserId}
+                                    onChange={(e) => setEnrollUserId(e.target.value)}
+                                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-blue-500 transition-all font-bold text-white appearance-none cursor-pointer"
+                                >
+                                    <option value="" className="bg-slate-900 text-white">Select User...</option>
+                                    {users.filter(u => u.role === 'STUDENT').map(u => (
+                                        <option key={u.id} value={u.id} className="bg-slate-900 text-white">{u.name || u.email}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Select Batch</label>
+                                <select
+                                    required
+                                    value={enrollBatchId}
+                                    onChange={(e) => setEnrollBatchId(e.target.value)}
+                                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-blue-500 transition-all font-bold text-white appearance-none cursor-pointer"
+                                >
+                                    <option value="" className="bg-slate-900 text-white">Select Batch...</option>
+                                    {batches.map(b => (
+                                        <option key={b.id} value={b.id} className="bg-slate-900 text-white">{b.title} ({b.course.title})</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="flex gap-4 pt-6">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEnrollmentModal(false)}
+                                    className="flex-1 bg-white/5 hover:bg-white/10 py-5 rounded-3xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all cursor-pointer"
+                                >
+                                    Abort
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-blue-600 hover:bg-blue-500 py-5 rounded-3xl font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-600/20 transition-all cursor-pointer"
+                                >
+                                    Enroll
                                 </button>
                             </div>
                         </form>

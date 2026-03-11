@@ -63,4 +63,9 @@ export class AdminController {
     async updateCourseStatus(@Param('id') id: string, @Body('status') status: string) {
         return this.adminService.updateCourseStatus(id, status);
     }
+
+    @Post('enrollments')
+    async enrollStudent(@Body() body: { userId: string, batchId: string }) {
+        return this.adminService.enrollStudent(body.userId, body.batchId);
+    }
 }

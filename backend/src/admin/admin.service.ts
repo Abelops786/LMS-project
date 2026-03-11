@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../common/prisma.service';
 
@@ -242,6 +242,33 @@ export class AdminService {
         return this.prisma.course.update({
             where: { id },
             data: { status }
+        });
+    }
+
+    async enrollStudent(userId: string, batchId: string) {
+        console.log(`[Admin] Enrolling user ${userId} into batch ${batchId}`);
+        const batch = await this.prisma.batch.findUnique({ where: { id: batchId } });
+        if (!batch) throw new NotFoundException('Batch not found');
+
+        const existing = await this.prisma.enrollment.findUnique({
+            where: { userId_courseId: { userId, courseId: batch.courseId } }
+        });
+
+        if (existing) {
+            return this.prisma.enrollment.update({
+                where: { id: existing.id },
+                data: { batchId, status: 'ENROLLED' }
+            });
+        }
+
+        return this.prisma.enrollment.create({
+            data: {
+                userId,
+                courseId: batch.courseId,
+                batchId,
+                status: 'ENROLLED',
+                progress: 0
+            }
         });
     }
 }
