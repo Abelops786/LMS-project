@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, Request } from '@nestjs/common';
 import { LiveSessionsService } from './live-sessions.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard, Roles } from '../auth/roles.guard';
@@ -26,10 +26,16 @@ export class LiveSessionsController {
     return this.liveSessionsService.scheduleMeeting(scheduleDto);
   }
 
-  @Roles('ADMIN', 'INSTRUCTOR')
+  @Roles('ADMIN', 'INSTRUCTOR', 'STUDENT')
   @Get('batch/:batchId')
   findAllByBatch(@Param('batchId') batchId: string) {
     return this.liveSessionsService.findAllByBatch(batchId);
+  }
+
+  @Roles('ADMIN', 'INSTRUCTOR', 'STUDENT')
+  @Get('my-sessions')
+  getMySessions(@Request() req: any) {
+    return this.liveSessionsService.getSessionsForStudent(req.user.userId);
   }
 
   @Roles('ADMIN', 'INSTRUCTOR')

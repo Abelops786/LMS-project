@@ -15,7 +15,7 @@ body {
 }
 
 button {
-  cursor: pointer;
+  cursor: pointer !important;
 }
 
 .glass {
@@ -46,8 +46,10 @@ button {
 
 /* Fix for dropdown readability in dark mode */
 select option {
-  background-color: #1e293b; /* slate-800 */
-  color: #f8fafc; /* slate-50 */
+  background-color: #1e293b;
+  /* slate-800 */
+  color: #f8fafc;
+  /* slate-50 */
 }
 
 select:focus option {
@@ -58,13 +60,16 @@ select:focus option {
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
 }

@@ -36,6 +36,26 @@ export class LiveSessionsService {
     });
   }
 
+  async getSessionsForStudent(userId: string) {
+    // Find all batches the student is enrolled in
+    const enrollments = await this.prisma.enrollment.findMany({
+      where: { userId },
+      select: { batchId: true },
+    });
+
+    const batchIds = enrollments.map(e => e.batchId).filter(Boolean);
+
+    if (batchIds.length === 0) return [];
+
+    return this.prisma.liveSession.findMany({
+      where: { batchId: { in: batchIds } },
+      include: {
+        batch: { select: { title: true, course: { select: { title: true } } } },
+      },
+      orderBy: { startTime: 'asc' },
+    });
+  }
+
   async findOne(id: string) {
     const session = await this.prisma.liveSession.findUnique({
       where: { id },

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, BookOpen, Award, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Home, BookOpen, Award, User, LogOut, LayoutDashboard, Video } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -15,6 +15,7 @@ function cn(...inputs: ClassValue[]) {
 const navItems = [
     { name: 'Home', href: '/', icon: Home },
     { name: 'My Dashboard', href: '/courses', icon: LayoutDashboard },
+    { name: 'Live Sessions', href: '/live-sessions', icon: Video },
     { name: 'Achievements', href: '/certificates', icon: Award },
     { name: 'Profile', href: '/profile', icon: User },
 ];
