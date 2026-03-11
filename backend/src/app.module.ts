@@ -16,6 +16,8 @@ import { ExternalCertsModule } from './external-certs/external-certs.module';
 import { LiveSessionsModule } from './live-sessions/live-sessions.module';
 import { NotificationsModule } from './notifications/notifications.module';
 
+import { AppController } from './app.controller';
+
 @Module({
     imports: [
         ConfigModule.forRoot({ isGlobal: true }),
@@ -45,7 +47,7 @@ import { NotificationsModule } from './notifications/notifications.module';
         LiveSessionsModule,
         NotificationsModule,
     ],
-    controllers: [],
+    controllers: [AppController],
     providers: [],
     exports: [],
 })
