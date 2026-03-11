@@ -286,6 +286,16 @@ export default function AdminDashboard() {
         fetchData();
     };
 
+    const handleDeleteSession = async (id: string) => {
+        if (!confirm('Are you sure you want to delete this live session?')) return;
+        const token = localStorage.getItem('token');
+        await fetch(`${apiUrl}/live-sessions/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        fetchData();
+    };
+
     const handleExportBatchReport = async (batchId: string) => {
         const token = localStorage.getItem('token');
         const res = await fetch(`${apiUrl}/admin/reports/batch/${batchId}`, {
@@ -812,12 +822,21 @@ export default function AdminDashboard() {
                                         </div>
                                     </div>
 
-                                    <button
-                                        onClick={() => handleSyncAttendance(session.id)}
-                                        className="w-full bg-indigo-600/10 hover:bg-indigo-600/20 border border-indigo-500/20 text-indigo-400 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
-                                    >
-                                        Sync Attendance
-                                    </button>
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={() => handleSyncAttendance(session.id)}
+                                            className="flex-1 bg-indigo-600/10 hover:bg-indigo-600/20 border border-indigo-500/20 text-indigo-400 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                                        >
+                                            Sync Attendance
+                                        </button>
+                                        <button
+                                            onClick={() => handleDeleteSession(session.id)}
+                                            className="bg-rose-600/10 hover:bg-rose-600/20 border border-rose-500/20 text-rose-400 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                                            title="Delete Session"
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                             {liveSessions.length === 0 && (
