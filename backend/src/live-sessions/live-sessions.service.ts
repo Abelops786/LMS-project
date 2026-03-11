@@ -37,32 +37,47 @@ export class LiveSessionsService {
   }
 
   async getSessionsForStudent(userId: string) {
+    console.log(`[LiveSessions] getSessionsForStudent called for userId: ${userId}`);
+
     // Find all courses the student is enrolled in
     const enrollments = await this.prisma.enrollment.findMany({
       where: { userId },
       select: { courseId: true, batchId: true },
     });
 
-    if (enrollments.length === 0) return [];
+    console.log(`[LiveSessions] Found ${enrollments.length} enrollments:`, enrollments);
+
+    if (enrollments.length === 0) {
+      console.log('[LiveSessions] No enrollments found, returning []');
+      return [];
+    }
 
     const courseIds = enrollments.map(e => e.courseId);
 
     // Find all batches for those courses
     const batches = await this.prisma.batch.findMany({
       where: { courseId: { in: courseIds } },
-      select: { id: true },
+      select: { id: true, courseId: true },
     });
 
-    const batchIds = batches.map(b => b.id);
-    if (batchIds.length === 0) return [];
+    console.log(`[LiveSessions] Found ${batches.length} batches for courses:`, batches);
 
-    return this.prisma.liveSession.findMany({
+    const batchIds = batches.map(b => b.id);
+    if (batchIds.length === 0) {
+      console.log('[LiveSessions] No batches found for enrolled courses, returning []');
+      return [];
+    }
+
+    const sessions = await this.prisma.liveSession.findMany({
       where: { batchId: { in: batchIds } },
       include: {
         batch: { select: { title: true, course: { select: { title: true } } } },
       },
       orderBy: { startTime: 'asc' },
     });
+
+    console.log(`[LiveSessions] Found ${sessions.length} sessions for student`);
+    return sessions;
   }
 
   async findOne(id: string) {
