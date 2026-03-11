@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { PlayCircle, FileText, ChevronLeft, ChevronDown, CheckCircle, ExternalLink, ShieldAlert, Download, Sparkles, Maximize, MessageSquare, Award, AlertCircle, Shield, Loader2 } from 'lucide-react';
+import { PlayCircle, FileText, ChevronLeft, ChevronRight, ChevronDown, CheckCircle, ExternalLink, ShieldAlert, Download, Sparkles, Maximize, MessageSquare, Award, AlertCircle, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import Hls from 'hls.js';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,7 @@ interface Course {
     title: string;
     description: string;
     modules: Module[];
+    quiz?: { questions: any[] };
 }
 
 interface LessonProgress {
@@ -502,6 +503,28 @@ export default function CourseDetailPage() {
                             </div>
                         ))}
                     </div>
+
+                    {/* Final Assessment Section */}
+                    {course.quiz && (
+                        <div className="p-4 mt-auto border-t border-white/5 space-y-3">
+                            <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1 px-2">Certification Requirement</h3>
+                            <button
+                                onClick={() => router.push(`/courses/${course.id}/quiz`)}
+                                className="w-full flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-emerald-900/40 to-emerald-800/20 border border-emerald-500/30 hover:border-emerald-400/60 hover:from-emerald-800/50 transition-all group shadow-[0_0_20px_rgba(16,185,129,0.1)]"
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/50 group-hover:scale-110 transition-transform">
+                                        <Award size={16} className="text-emerald-400" />
+                                    </div>
+                                    <div className="text-left">
+                                        <span className="block text-sm font-bold text-emerald-100 mb-0.5">Final Assessment</span>
+                                        <span className="block text-[10px] text-emerald-400/80 uppercase tracking-wider">{course.quiz.questions.length} Questions</span>
+                                    </div>
+                                </div>
+                                <ChevronRight size={18} className="text-emerald-500/50 group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" />
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Main Content Area */}
