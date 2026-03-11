@@ -37,14 +37,23 @@ export class LiveSessionsService {
   }
 
   async getSessionsForStudent(userId: string) {
-    // Find all batches the student is enrolled in
+    // Find all courses the student is enrolled in
     const enrollments = await this.prisma.enrollment.findMany({
       where: { userId },
-      select: { batchId: true },
+      select: { courseId: true, batchId: true },
     });
 
-    const batchIds = enrollments.map(e => e.batchId).filter(Boolean);
+    if (enrollments.length === 0) return [];
 
+    const courseIds = enrollments.map(e => e.courseId);
+
+    // Find all batches for those courses
+    const batches = await this.prisma.batch.findMany({
+      where: { courseId: { in: courseIds } },
+      select: { id: true },
+    });
+
+    const batchIds = batches.map(b => b.id);
     if (batchIds.length === 0) return [];
 
     return this.prisma.liveSession.findMany({
