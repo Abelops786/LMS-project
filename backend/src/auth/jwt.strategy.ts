@@ -14,6 +14,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: any) {
+        console.log('[JwtStrategy] Validating payload:', payload);
+        if (!payload || !payload.sub) {
+            console.log('[JwtStrategy] Invalid payload format');
+        }
         return { userId: payload.sub, email: payload.email, role: payload.role };
     }
 }
