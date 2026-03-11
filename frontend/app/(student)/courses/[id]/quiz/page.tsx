@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Award, CheckCircle, ChevronLeft, Send, Timer, HelpCircle, Download, Shield, Loader2, XCircle } from 'lucide-react';
+import { Award, CheckCircle, ChevronLeft, Send, Timer, HelpCircle, Download, Shield, Loader2, XCircle, AlertTriangle } from 'lucide-react';
 
 interface Question {
     id: string;
@@ -35,6 +35,12 @@ export default function QuizPage() {
     const [certLoading, setCertLoading] = useState(false);
     const [certError, setCertError] = useState<string | null>(null);
 
+    const [attemptId, setAttemptId] = useState<string | null>(null);
+    const [hasStarted, setHasStarted] = useState(false);
+    const [startError, setStartError] = useState<string | null>(null);
+    const [proctoringWarnings, setProctoringWarnings] = useState(0);
+    const [showWarningModal, setShowWarningModal] = useState(false);
+
     useEffect(() => {
         async function fetchQuiz() {
             try {
@@ -42,7 +48,16 @@ export default function QuizPage() {
                 const courseRes = await fetch(`${apiUrl}/courses/${params.id}`);
                 const courseData = await courseRes.json();
                 if (courseData.quiz) {
-                    setQuiz(courseData.quiz);
+                    const randomizedQuiz = {
+                        ...courseData.quiz,
+                        questions: courseData.quiz.questions
+                            .sort(() => Math.random() - 0.5)
+                            .map((q: any) => ({
+                                ...q,
+                                options: [...q.options].sort(() => Math.random() - 0.5)
+                            }))
+                    };
+                    setQuiz(randomizedQuiz);
                 }
             } catch (err) {
                 console.error('Error fetching quiz:', err);
@@ -50,6 +65,69 @@ export default function QuizPage() {
         }
         if (params.id) fetchQuiz();
     }, [params.id]);
+
+    const handleStart = async () => {
+        setStartError(null);
+        try {
+            const token = localStorage.getItem('token');
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+            const res = await fetch(`${apiUrl}/assessment/${params.id}/start`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                setAttemptId(data.id);
+                setHasStarted(true);
+            } else {
+                setStartError(data.message || 'Failed to start assessment.');
+            }
+        } catch (err) {
+            setStartError('Network error connecting to the assessment engine.');
+        }
+    };
+
+    useEffect(() => {
+        if (!hasStarted || !!result || isSubmitting || !attemptId) return;
+
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                logProctoringEvent('TAB_SWITCH');
+            }
+        };
+
+        const handleBlur = () => {
+            logProctoringEvent('WINDOW_BLUR');
+        };
+
+        const logProctoringEvent = async (eventType: string) => {
+            setProctoringWarnings(prev => prev + 1);
+            setShowWarningModal(true);
+            try {
+                const token = localStorage.getItem('token');
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                await fetch(`${apiUrl}/assessment/${params.id}/proctoring`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ attemptId, eventType })
+                });
+            } catch (err) {
+                console.error('Failed to log proctoring event', err);
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('blur', handleBlur);
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            window.removeEventListener('blur', handleBlur);
+        };
+    }, [hasStarted, result, isSubmitting, attemptId]);
 
     const handleOptionSelect = (questionId: string, option: string) => {
         setAnswers(prev => ({ ...prev, [questionId]: option }));
@@ -107,6 +185,7 @@ export default function QuizPage() {
                 },
                 body: JSON.stringify({
                     userId,
+                    attemptId,
                     answers: Object.entries(answers).map(([qId, val]) => {
                         const question = quiz.questions.find(q => q.id === qId);
                         const choiceIndex = question?.options.indexOf(val);
@@ -136,6 +215,66 @@ export default function QuizPage() {
             No assessment available for this course.
         </div>
     );
+
+    if (!hasStarted && !result && quiz) {
+        return (
+            <div className="min-h-screen bg-[#020617] text-white flex items-center justify-center p-6">
+                <div className="max-w-xl w-full bg-[#0a1628]/80 backdrop-blur-xl border border-white/10 rounded-3xl p-10">
+                    <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mb-6 border border-blue-500/30">
+                        <Shield size={32} className="text-blue-400" />
+                    </div>
+                    <h1 className="text-3xl font-black mb-2">{quiz.title}</h1>
+                    <p className="text-slate-400 mb-8">Final Proficiency Assessment</p>
+
+                    <div className="space-y-4 mb-10 text-sm">
+                        <div className="flex items-start gap-3 bg-white/5 p-4 rounded-xl border border-white/10">
+                            <CheckCircle className="text-emerald-400 shrink-0 mt-0.5" size={18} />
+                            <div>
+                                <span className="font-bold text-white uppercase tracking-widest text-[#10px] block mb-1">Passing Requirement</span>
+                                <span className="text-slate-300">You must score {quiz.passingScore}% or higher to pass this assessment and earn your certification.</span>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-3 bg-white/5 p-4 rounded-xl border border-white/10">
+                            <Award className="text-amber-400 shrink-0 mt-0.5" size={18} />
+                            <div>
+                                <span className="font-bold text-white uppercase tracking-widest text-[#10px] block mb-1">Attempt Limits</span>
+                                <span className="text-slate-300">You have a maximum of 3 attempts to pass this assessment.</span>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-3 bg-white/5 p-4 rounded-xl border border-white/10">
+                            <XCircle className="text-rose-400 shrink-0 mt-0.5" size={18} />
+                            <div>
+                                <span className="font-bold text-white uppercase tracking-widest text-[#10px] block mb-1">Negative Marking</span>
+                                <span className="text-slate-300">-0.25 points will be deducted for every incorrect answer. Unanswered questions do not lose points.</span>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-3 bg-rose-500/10 p-4 rounded-xl border border-rose-500/30">
+                            <AlertTriangle className="text-rose-400 shrink-0 mt-0.5" size={18} />
+                            <div>
+                                <span className="font-bold text-rose-300 uppercase tracking-widest text-[#10px] block mb-1">Proctoring Enabled</span>
+                                <span className="text-rose-200">Navigating away from this tab, minimizing the browser, or losing focus is tracked. Violations will be permanently logged.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {startError && (
+                        <div className="bg-rose-500/20 text-rose-300 px-4 py-3 rounded-xl text-sm mb-6 border border-rose-500/30 text-center font-bold">
+                            {startError}
+                        </div>
+                    )}
+
+                    <div className="flex gap-4">
+                        <button onClick={() => router.back()} className="flex-1 bg-white/10 hover:bg-white/20 text-white py-4 rounded-2xl font-bold transition-all">
+                            Cancel
+                        </button>
+                        <button onClick={handleStart} className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-4 rounded-2xl font-bold tracking-wider transition-all shadow-lg shadow-blue-600/20">
+                            Agree & Start
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (result) {
         const isPerfect = result.score === 100;
@@ -230,6 +369,8 @@ export default function QuizPage() {
                                         setAnswers({});
                                         setCertificate(null);
                                         setCertError(null);
+                                        setHasStarted(false); // Make them agree again
+                                        setAttemptId(null);
                                     }}
                                     className="w-full bg-slate-800 hover:bg-slate-700 text-white px-8 py-4 rounded-2xl font-bold transition-all"
                                 >
@@ -244,7 +385,27 @@ export default function QuizPage() {
     }
 
     return (
-        <div className="min-h-screen bg-[#020617] text-white p-6 md:p-12 lg:px-64">
+        <div className="min-h-screen bg-[#020617] text-white p-6 md:p-12 lg:px-64 relative">
+            {showWarningModal && (
+                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
+                    <div className="bg-[#1a0f0f] border border-rose-500/50 rounded-3xl p-10 max-w-md w-full text-center shadow-[0_0_100px_rgba(225,29,72,0.2)]">
+                        <div className="w-20 h-20 bg-rose-500/20 rounded-full flex items-center justify-center mx-auto mb-6 border-2 border-rose-500/50">
+                            <AlertTriangle size={40} className="text-rose-500" />
+                        </div>
+                        <h2 className="text-2xl font-black text-rose-400 mb-2">Proctoring Alert</h2>
+                        <p className="text-rose-200/70 text-sm mb-8 leading-relaxed">
+                            We detected that you navigated away from the assessment tab or lost focus. This event has been logged to your permanent record. Repeated infractions may result in disqualification.
+                        </p>
+                        <button
+                            onClick={() => setShowWarningModal(false)}
+                            className="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-4 rounded-xl transition-all"
+                        >
+                            I Understand, Resume Assessment
+                        </button>
+                    </div>
+                </div>
+            )}
+
             <header className="mb-12 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <button onClick={() => router.back()} className="text-slate-400 hover:text-white transition-colors">
