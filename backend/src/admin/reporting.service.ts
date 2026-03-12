@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import * as PDFDocument from 'pdfkit';
+import * as ExcelJS from 'exceljs';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -8,7 +9,7 @@ import * as path from 'path';
 export class ReportingService {
     constructor(private prisma: PrismaService) { }
 
-    async generateBatchReport(batchId: string): Promise<string> {
+    async generateBatchReport(batchId: string, format: 'pdf' | 'excel' = 'pdf'): Promise<string> {
         const batch = await this.prisma.batch.findUnique({
             where: { id: batchId },
             include: {
@@ -29,7 +30,59 @@ export class ReportingService {
             fs.mkdirSync(reportDir, { recursive: true });
         }
 
-        const fileName = `report_batch_${batchId.substring(0, 8)}.pdf`;
+        if (format === 'excel') {
+            return this.generateExcelReport(batch, reportDir);
+        }
+
+        return this.generatePdfReport(batch, reportDir);
+    }
+
+    private async generateExcelReport(batch: any, reportDir: string): Promise<string> {
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Batch Report');
+
+        // Header info
+        worksheet.addRow(['Batch Audit Report']);
+        worksheet.addRow([`Generated on: ${new Date().toLocaleString()}`]);
+        worksheet.addRow([]);
+        worksheet.addRow(['Batch Details']);
+        worksheet.addRow(['Title', batch.title]);
+        worksheet.addRow(['Course', batch.course.title]);
+        worksheet.addRow(['Trainer', `${batch.trainer?.name || 'N/A'} (${batch.trainer?.email || ''})`]);
+        worksheet.addRow(['Schedule', `${batch.startDate.toLocaleDateString()} - ${batch.endDate?.toLocaleDateString() || 'Ongoing'}`]);
+        worksheet.addRow([]);
+
+        // Student Table
+        const tableHeader = ['Student Name', 'Email', 'Status', 'Progress'];
+        worksheet.addRow(tableHeader);
+
+        batch.enrollments.forEach(enrollment => {
+            worksheet.addRow([
+                enrollment.user.name || 'Anonymous',
+                enrollment.user.email,
+                enrollment.status,
+                `${enrollment.progress.toFixed(1)}%`
+            ]);
+        });
+
+        // Styling
+        worksheet.getRow(1).font = { bold: true, size: 14 };
+        worksheet.getRow(4).font = { bold: true };
+        worksheet.getRow(11).font = { bold: true };
+        worksheet.getColumn(1).width = 25;
+        worksheet.getColumn(2).width = 30;
+        worksheet.getColumn(3).width = 15;
+        worksheet.getColumn(4).width = 12;
+
+        const fileName = `report_batch_${batch.id.substring(0, 8)}.xlsx`;
+        const filePath = path.join(reportDir, fileName);
+        await workbook.xlsx.writeFile(filePath);
+
+        return `http://localhost:3001/local-uploads/reports/${fileName}`;
+    }
+
+    private async generatePdfReport(batch: any, reportDir: string): Promise<string> {
+        const fileName = `report_batch_${batch.id.substring(0, 8)}.pdf`;
         const filePath = path.join(reportDir, fileName);
         const reportUrl = `http://localhost:3001/local-uploads/reports/${fileName}`;
 
@@ -38,13 +91,11 @@ export class ReportingService {
             const stream = fs.createWriteStream(filePath);
             doc.pipe(stream);
 
-            // Header
             doc.fontSize(20).text('Batch Audit Report', { align: 'center' });
             doc.moveDown();
             doc.fontSize(12).text(`Generated on: ${new Date().toLocaleString()}`);
             doc.moveDown();
 
-            // Batch Info Table
             doc.fontSize(14).font('Helvetica-Bold').text('Batch Details');
             doc.font('Helvetica').fontSize(10);
             doc.text(`Title: ${batch.title}`);
@@ -53,7 +104,6 @@ export class ReportingService {
             doc.text(`Schedule: ${batch.startDate.toLocaleDateString()} - ${batch.endDate?.toLocaleDateString() || 'Ongoing'}`);
             doc.moveDown();
 
-            // Attendance/Enrollment Table Header
             doc.fontSize(14).font('Helvetica-Bold').text('Student Enrollment & Progress');
             doc.moveDown(0.5);
 
@@ -66,7 +116,6 @@ export class ReportingService {
 
             doc.moveTo(50, tableTop + 15).lineTo(550, tableTop + 15).stroke();
 
-            // Table Rows
             let currentY = tableTop + 25;
             batch.enrollments.forEach(enrollment => {
                 if (currentY > 700) {
@@ -81,7 +130,6 @@ export class ReportingService {
                 currentY += 20;
             });
 
-            // Footer
             const pageCount = doc.bufferedPageRange().count;
             for (let i = 0; i < pageCount; i++) {
                 doc.switchToPage(i);
@@ -101,8 +149,28 @@ export class ReportingService {
         return reportUrl;
     }
 
-    async getOverallStatsReport(): Promise<string> {
-        // Implementation for overall platform stats report if needed
-        return "";
+    async getPowerBiData() {
+        const enrollments = await this.prisma.enrollment.findMany({
+            include: {
+                user: { select: { name: true, email: true, role: true, status: true } },
+                course: { select: { title: true } },
+                batch: { select: { title: true } }
+            }
+        });
+
+        // Flatten data for Power BI
+        return enrollments.map(e => ({
+            studentName: e.user.name,
+            studentEmail: e.user.email,
+            userRole: e.user.role,
+            userStatus: e.user.status,
+            courseTitle: e.course.title,
+            batchTitle: e.batch?.title || 'No Batch',
+            enrollmentStatus: e.status,
+            progress: e.progress,
+            quizScore: e.quizScore,
+            enrolledAt: e.enrolledAt,
+            lastUpdated: e.updatedAt
+        }));
     }
 }

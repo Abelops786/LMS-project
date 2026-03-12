@@ -323,8 +323,9 @@ export default function AdminDashboard() {
     };
 
     const handleExportBatchReport = async (batchId: string) => {
+        const format = confirm('Export as Excel? (Cancel for PDF)') ? 'excel' : 'pdf';
         const token = localStorage.getItem('token');
-        const res = await fetch(`${apiUrl}/admin/reports/batch/${batchId}`, {
+        const res = await fetch(`${apiUrl}/admin/reports/batch/${batchId}?format=${format}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -332,6 +333,24 @@ export default function AdminDashboard() {
             window.open(url, '_blank');
         } else {
             alert('Failed to generate report.');
+        }
+    };
+
+    const handleExportPowerBI = async () => {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/admin/reports/analytics`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            const data = await res.json();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `powerbi_analytics_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+        } else {
+            alert('Failed to fetch analytics data.');
         }
     };
 
@@ -564,6 +583,12 @@ export default function AdminDashboard() {
                                         className="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all"
                                     >
                                         Create New Course
+                                    </button>
+                                    <button
+                                        onClick={handleExportPowerBI}
+                                        className="w-full bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all mb-2"
+                                    >
+                                        Export for Power BI
                                     </button>
                                     <button
                                         onClick={handleBulkReset}
@@ -970,7 +995,7 @@ export default function AdminDashboard() {
                                             onClick={() => handleExportBatchReport(b.id)}
                                             className="bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-400 border border-emerald-500/20 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all"
                                         >
-                                            Generate Audit PDF
+                                            Generate Audit Report
                                         </button>
                                     </div>
                                 ))}
