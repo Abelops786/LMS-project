@@ -9,9 +9,25 @@ export class CoursesService {
         private notificationsService: NotificationsService
     ) { }
 
-    async findAll(includeDrafts = false) {
+    async findAll(userRole?: string, userId?: string) {
+        let where: any = { status: 'PUBLISHED' };
+
+        // Admins and Reviewers see everything
+        if (userRole === 'ADMIN' || userRole === 'REVIEWER') {
+            where = {};
+        } 
+        // Instructors see their own drafts/reviews
+        else if (userRole === 'INSTRUCTOR' && userId) {
+            where = {
+                OR: [
+                    { status: 'PUBLISHED' },
+                    { instructorId: userId }
+                ]
+            };
+        }
+
         return this.prisma.course.findMany({
-            where: includeDrafts ? {} : { status: 'PUBLISHED' },
+            where,
             include: {
                 modules: { include: { lessons: true } },
                 quiz: { include: { questions: true } },
@@ -165,6 +181,13 @@ export class CoursesService {
     async remove(id: string) {
         return this.prisma.course.delete({
             where: { id }
+        });
+    }
+
+    async submitForReview(id: string) {
+        return this.prisma.course.update({
+            where: { id },
+            data: { status: 'REVIEW' }
         });
     }
 

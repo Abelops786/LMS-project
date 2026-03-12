@@ -8,12 +8,13 @@ export class VideoProcessorService {
         @InjectQueue('video-transcoding') private readonly videoQueue: Queue,
     ) { }
 
-    async queueForTranscoding(filePath: string, filename: string): Promise<string> {
+    async queueForTranscoding(filePath: string, filename: string, lessonId?: string): Promise<string> {
         const job = await this.videoQueue.add('transcode', {
             filePath,
             filename,
+            lessonId
         });
-        console.log(`[VideoProcessor] Queued video ${filename} for HLS transcode. Job ID: ${job.id}`);
+        console.log(`[VideoProcessor] Queued video ${filename} for HLS transcode (Lesson: ${lessonId || 'None'}). Job ID: ${job.id}`);
         return job.id as string;
     }
 }

@@ -14,6 +14,7 @@ enum Role {
   STUDENT
   INSTRUCTOR
   ADMIN
+  REVIEWER
   EXTERNAL
 }
 
@@ -54,6 +55,7 @@ model User {
   externalCerts     ExternalCertificate[]
   sessionAttendance SessionAttendance[]
   notifications     Notification[]
+  auditLogs         AuditLog[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -81,12 +83,25 @@ model Batch {
   title       String       // e.g., "North Region - Q1 2026"
   startDate   DateTime
   endDate     DateTime?
+  capacity    Int          @default(0) // 0 means unlimited
   trainerId   String?
   trainer     User?        @relation("TrainerBatches", fields: [trainerId], references: [id])
   enrollments Enrollment[]
   liveSessions LiveSession[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  action      String   // e.g., "CREATE_COURSE", "UPDATE_CONFIG"
+  entityType  String   // e.g., "COURSE", "BATCH"
+  entityId    String?
+  changes     Json?    
+  metadata    Json?    
+  timestamp   DateTime @default(now())
 }
 model Module {
   id        String   @id @default(uuid())
@@ -103,6 +118,7 @@ model Lesson {
   module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   title       String
   contentUrl  String?  // S3 or Cloudflare URL
+  downloadUrl String?  // URL for offline download (MP4)
   contentType String   // "VIDEO" | "PDF"
   duration    Int      @default(0) // Duration in seconds
   order       Int

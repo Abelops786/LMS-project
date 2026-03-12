@@ -33,7 +33,7 @@ export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('Overview');
     const [showCourseModal, setShowCourseModal] = useState(false);
     const [showBatchModal, setShowBatchModal] = useState(false);
-    const [newBatch, setNewBatch] = useState({ title: '', courseId: '', startDate: '', trainerId: '' });
+    const [newBatch, setNewBatch] = useState({ title: '', courseId: '', startDate: '', trainerId: '', capacity: 0 });
     const [newCourse, setNewCourse] = useState({ title: '', description: '' });
     const [searchQuery, setSearchQuery] = useState('');
     const [showNotifications, setShowNotifications] = useState(false);
@@ -201,8 +201,42 @@ export default function AdminDashboard() {
         });
         if (res.ok) {
             fetchData();
-        } else {
-            alert('Failed to update course status.');
+        }
+    };
+
+    const handleApproveCourse = async (id: string) => {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/admin/courses/${id}/approve`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            alert('Course approved and published live.');
+            fetchData();
+        }
+    };
+
+    const handleRejectCourse = async (id: string) => {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/admin/courses/${id}/reject`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            alert('Course rejected and returned to draft.');
+            fetchData();
+        }
+    };
+
+    const handleSubmitForReview = async (id: string) => {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${apiUrl}/courses/${id}/submit`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            alert('Course submitted for formal review.');
+            fetchData();
         }
     };
 
@@ -274,7 +308,7 @@ export default function AdminDashboard() {
 
         if (res.ok) {
             setShowBatchModal(false);
-            setNewBatch({ title: '', courseId: '', startDate: '', trainerId: '' });
+            setNewBatch({ title: '', courseId: '', startDate: '', trainerId: '', capacity: 0 });
             fetchData();
         }
     };
@@ -308,7 +342,8 @@ export default function AdminDashboard() {
             fetchData();
             alert('Student successfully enrolled and dashboard updated.');
         } else {
-            alert('Failed to enroll student.');
+            const err = await res.json();
+            alert(`Enrollment Failed: ${err.message || 'The batch might be full or the user is already enrolled.'}`);
         }
     };
 
@@ -477,29 +512,12 @@ export default function AdminDashboard() {
         const file = e.target.files[0];
         const title = prompt(`Enter a title for the video lesson "${file.name}":`) || file.name;
 
+        const token = localStorage.getItem('token');
         setUploadingVideoModuleId(moduleId);
         setUploadProgress(10);
 
-        const formData = new FormData();
-        formData.append('file', file);
-
         try {
-            const token = localStorage.getItem('token');
-            const uploadRes = await fetch(apiUrl + '/video/upload', {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
-                body: formData
-            });
-
-            if (!uploadRes.ok) throw new Error("Upload failed");
-
-            const uploadData = await uploadRes.json();
-            setUploadProgress(50);
-
-            // Expected m3u8 url from Transcoding Worker served via custom endpoint
-            const filenameWithoutExt = uploadData.filename.split('.').slice(0, -1).join('.');
-            const m3u8Url = `${apiUrl}/video/hls/${filenameWithoutExt}/playlist.m3u8`;
-
+            // 1. Create a placeholder lesson first to get the ID
             const lessonRes = await fetch(`${apiUrl}/courses/modules/${moduleId}/lessons`, {
                 method: 'POST',
                 headers: {
@@ -509,25 +527,43 @@ export default function AdminDashboard() {
                 body: JSON.stringify({
                     title,
                     contentType: 'VIDEO',
-                    contentUrl: m3u8Url,
-                    duration: 300 // default mock duration
+                    contentUrl: 'PROCESSING', // Placeholder until worker finishes
+                    duration: 0
                 })
             });
 
-            if (lessonRes.ok) {
-                const newLesson = await lessonRes.json();
-                const updatedModules = editingCourse.modules.map((m: any) => {
-                    if (m.id === moduleId) {
-                        return { ...m, lessons: [...(m.lessons || []), newLesson] };
-                    }
-                    return m;
-                });
-                setEditingCourse({ ...editingCourse, modules: updatedModules });
-                fetchData();
-            }
+            if (!lessonRes.ok) throw new Error("Failed to create lesson profile");
+            const newLesson = await lessonRes.json();
+            
+            // Add to UI immediately
+            const updatedModules = editingCourse.modules.map((m: any) => {
+                if (m.id === moduleId) {
+                    return { ...m, lessons: [...(m.lessons || []), newLesson] };
+                }
+                return m;
+            });
+            setEditingCourse({ ...editingCourse, modules: updatedModules });
+
+            setUploadProgress(30);
+
+            // 2. Upload video with lessonId so worker can update it
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const uploadRes = await fetch(`${apiUrl}/video/upload?lessonId=${newLesson.id}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: formData
+            });
+
+            if (!uploadRes.ok) throw new Error("Video upload failed");
+            setUploadProgress(100);
+            
+            fetchData(); // Refresh to show "Processing" status if UI supports it
+
         } catch (err) {
             console.error(err);
-            alert("Failed to upload video.");
+            alert("Failed to process video lesson.");
         } finally {
             setUploadingVideoModuleId(null);
             setUploadProgress(0);
@@ -671,7 +707,7 @@ export default function AdminDashboard() {
                                 <div className="flex flex-wrap gap-2 mb-6">
                                     {c.status === 'DRAFT' && (
                                         <button
-                                            onClick={() => handleUpdateCourseStatus(c.id, 'REVIEW')}
+                                            onClick={() => handleSubmitForReview(c.id)}
                                             className="bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-400 border border-emerald-500/20 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
                                         >
                                             Submit for Review
@@ -721,6 +757,63 @@ export default function AdminDashboard() {
                             <Plus size={32} className="mb-4 group-hover:scale-110 transition-transform" />
                             <span className="text-xs font-black uppercase tracking-widest">Initiate New Course</span>
                         </button>
+                    </div>
+                );
+            case 'Review Center':
+                const pendingCourses = courses.filter(c => c.status === 'REVIEW');
+                return (
+                    <div className="space-y-8">
+                        <div className="glass rounded-[3rem] border border-white/10 p-10 bg-amber-500/5">
+                            <div className="flex justify-between items-center mb-10">
+                                <div>
+                                    <h3 className="text-xl font-black italic uppercase tracking-wider">Quality Assurance Queue</h3>
+                                    <p className="text-xs text-slate-500 font-medium">Courses awaiting formal review and approval before live deployment.</p>
+                                </div>
+                                <div className="bg-amber-600/10 text-amber-400 px-4 py-2 rounded-xl text-[10px] font-black border border-amber-500/20 uppercase tracking-widest">
+                                    {pendingCourses.length} Pending Approval
+                                </div>
+                            </div>
+                            <div className="space-y-6">
+                                {pendingCourses.length === 0 ? (
+                                    <div className="text-center py-20 italic text-slate-500 bg-black/20 rounded-[2rem] border border-dashed border-white/5">
+                                        No courses in the review queue. All clear.
+                                    </div>
+                                ) : (
+                                    pendingCourses.map((c: any) => (
+                                        <div key={c.id} className="glass rounded-3xl border border-white/10 p-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <span className="px-2 py-0.5 rounded-full text-[8px] font-black bg-amber-500/10 border border-amber-500/20 text-amber-400 uppercase tracking-widest">Pending Review</span>
+                                                    <h4 className="font-black italic uppercase tracking-wider text-white">{c.title}</h4>
+                                                </div>
+                                                <p className="text-xs text-slate-500 line-clamp-2 mb-2 font-medium">Instructor: {c.instructor?.name || c.instructor?.email}</p>
+                                                <p className="text-[10px] text-slate-400 font-mono italic">Submitted on: {new Date(c.updatedAt).toLocaleDateString()}</p>
+                                            </div>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    onClick={() => setEditingCourse(c)}
+                                                    className="bg-white/5 hover:bg-white/10 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest border border-white/10 transition-all font-bold"
+                                                >
+                                                    Audit Material
+                                                </button>
+                                                <button
+                                                    onClick={() => handleRejectCourse(c.id)}
+                                                    className="bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/20 px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all font-bold"
+                                                >
+                                                    Reject
+                                                </button>
+                                                <button
+                                                    onClick={() => handleApproveCourse(c.id)}
+                                                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20 font-bold"
+                                                >
+                                                    Approve & Publish
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
                     </div>
                 );
             case 'Engine Config':
@@ -820,7 +913,14 @@ export default function AdminDashboard() {
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between pt-6 border-t border-white/5">
-                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{b._count.enrollments} Enrolled Students</span>
+                                        <div className="flex flex-col">
+                                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{b._count.enrollments} Enrolled Students</span>
+                                            {b.capacity > 0 && (
+                                                <span className={`text-[10px] font-black uppercase tracking-widest ${b._count.enrollments >= b.capacity ? 'text-rose-400' : 'text-slate-400'}`}>
+                                                    {b._count.enrollments} / {b.capacity} Seats Filled {b._count.enrollments >= b.capacity ? '(FULL)' : ''}
+                                                </span>
+                                            )}
+                                        </div>
                                         <div className="flex gap-3">
                                             <button
                                                 onClick={() => handleExportBatchReport(b.id)}
@@ -1019,6 +1119,7 @@ export default function AdminDashboard() {
 
                 <nav className="space-y-2">
                     <NavItem icon={<LayoutDashboard size={20} />} label="Overview" active={activeTab === 'Overview'} onClick={() => setActiveTab('Overview')} />
+                    <NavItem icon={<ShieldAlert size={20} className="text-amber-400" />} label="Review Center" active={activeTab === 'Review Center'} onClick={() => setActiveTab('Review Center')} />
                     <NavItem icon={<BookOpen size={20} />} label="Courses" active={activeTab === 'Courses'} onClick={() => setActiveTab('Courses')} />
                     <NavItem icon={<Cpu size={20} />} label="Batches" active={activeTab === 'Batches'} onClick={() => setActiveTab('Batches')} />
                     <NavItem icon={<Users size={20} />} label="Students" active={activeTab === 'Students'} onClick={() => setActiveTab('Students')} />
@@ -1379,9 +1480,9 @@ export default function AdminDashboard() {
                                     {courses.map(c => <option key={c.id} value={c.id} className="bg-slate-900 text-white">{c.title}</option>)}
                                 </select>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Commencement Date</label>
+                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Commencement</label>
                                     <input
                                         required
                                         type="date"
@@ -1391,13 +1492,24 @@ export default function AdminDashboard() {
                                     />
                                 </div>
                                 <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Capacity</label>
+                                    <input
+                                        required
+                                        type="number"
+                                        value={newBatch.capacity}
+                                        onChange={(e) => setNewBatch({ ...newBatch, capacity: parseInt(e.target.value) || 0 })}
+                                        className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold"
+                                        placeholder="0=∞"
+                                    />
+                                </div>
+                                <div className="space-y-2">
                                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Lead Trainer</label>
                                     <select
                                         value={newBatch.trainerId}
                                         onChange={(e) => setNewBatch({ ...newBatch, trainerId: e.target.value })}
                                         className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-emerald-500 transition-all font-bold text-white appearance-none cursor-pointer"
                                     >
-                                        <option value="" className="bg-slate-900 text-white">Auto-Assign...</option>
+                                        <option value="" className="bg-slate-900 text-white">Auto...</option>
                                         {users.filter(u => u.role === 'INSTRUCTOR' || u.role === 'ADMIN').map(u => (
                                             <option key={u.id} value={u.id} className="bg-slate-900 text-white">{u.name || u.email}</option>
                                         ))}

@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Param, Res, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Get, Param, Query, Res, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VideoProcessorService } from './video-processor.service';
 import { diskStorage } from 'multer';
@@ -26,13 +26,13 @@ export class VideoProcessorController {
             cb(null, true);
         }
     }))
-    async uploadVideo(@UploadedFile() file: any) {
+    async uploadVideo(@UploadedFile() file: any, @Query('lessonId') lessonId?: string) {
         if (!file) {
             throw new BadRequestException('File is required');
         }
 
         // Add to Bull queue for background HLS processing
-        const jobId = await this.videoProcessorService.queueForTranscoding(file.path, file.filename);
+        const jobId = await this.videoProcessorService.queueForTranscoding(file.path, file.filename, lessonId);
 
         return {
             message: 'Video uploaded and queued for HLS transcoding.',

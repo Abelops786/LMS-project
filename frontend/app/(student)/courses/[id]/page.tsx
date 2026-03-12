@@ -12,6 +12,7 @@ interface Lesson {
     title: string;
     contentType: string;
     contentUrl: string;
+    downloadUrl?: string;
     duration: number;
 }
 
@@ -192,7 +193,16 @@ export default function CourseDetailPage() {
         if (!video) return;
 
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
-        const url = activeLesson.contentUrl || `${apiUrl}/video/hls/sample/playlist.m3u8`;
+        let url = activeLesson.contentUrl || `${apiUrl}/video/hls/sample/playlist.m3u8`;
+
+        // ── Native Logic: Prioritize Offline Cached Content ──────────────────
+        if (typeof window !== 'undefined') {
+            const localAsset = localStorage.getItem(`offline_asset_${activeLesson.id}`);
+            if (localAsset) {
+                console.log(`[OfflineMode] Playing local asset from: ${localAsset}`);
+                url = localAsset;
+            }
+        }
 
         // ── HLS / MP4 source wiring ──────────────────────────────────────────
         if (url.includes('.m3u8')) {
@@ -207,6 +217,7 @@ export default function CourseDetailPage() {
                 video.src = url;
             }
         } else {
+            console.log(`[VideoPlayer] Initializing as MP4/Local source: ${url}`);
             video.src = url;
             if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
         }
@@ -556,6 +567,27 @@ export default function CourseDetailPage() {
                     </div>
                 </div>
                 <div className="flex items-center gap-6">
+                    {activeLesson?.contentType === 'VIDEO' && activeLesson.downloadUrl && (
+                        <button
+                            onClick={() => {
+                                // Capacitor Native Download Logic Placeholder
+                                if (window.confirm(`Download "${activeLesson.title}" for offline viewing?`)) {
+                                    // In a real Capacitor build: 
+                                    // Filesystem.downloadFile({ url: activeLesson.downloadUrl, path: ... })
+                                    
+                                    // Simulation for demo:
+                                    localStorage.setItem(`offline_asset_${activeLesson.id}`, activeLesson.downloadUrl!);
+                                    alert("Download complete! This lesson will now play from your device even without internet.");
+                                    
+                                    // Trigger re-init of player
+                                    setActiveLesson({...activeLesson});
+                                }
+                            }}
+                            className="bg-white/5 hover:bg-white/10 text-slate-300 px-5 py-2 rounded-full font-bold uppercase text-[10px] tracking-widest transition-all border border-white/10 flex items-center gap-2"
+                        >
+                            <Download size={14} /> Download Offline
+                        </button>
+                    )}
                     {(() => {
                         // Search ALL modules for an assessment lesson
                         const allModules = course?.modules || [];

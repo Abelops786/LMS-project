@@ -9,8 +9,7 @@ export class CoursesController {
     @Get()
     @UseGuards(JwtAuthGuard)
     async findAll(@Req() req: any) {
-        const isAdmin = req.user.role === 'ADMIN';
-        return this.coursesService.findAll(isAdmin);
+        return this.coursesService.findAll(req.user.role, req.user.userId);
     }
 
     @Get(':id')
@@ -54,6 +53,12 @@ export class CoursesController {
     @UseGuards(JwtAuthGuard)
     async remove(@Param('id') id: string) {
         return this.coursesService.remove(id);
+    }
+
+    @Post(':id/submit')
+    @UseGuards(JwtAuthGuard)
+    async submit(@Param('id') id: string) {
+        return this.coursesService.submitForReview(id);
     }
 
     @Post(':id/modules')

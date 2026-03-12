@@ -4,16 +4,19 @@ import * as ffmpeg from 'fluent-ffmpeg';
 import * as ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
 import * as path from 'path';
 import * as fs from 'fs';
+import { PrismaService } from '../common/prisma.service';
 
 ffmpeg.setFfmpegPath(ffmpegInstaller.path);
 
 @Processor('video-transcoding')
 export class VideoProcessorWorker {
-    @Process('transcode')
-    async handleTranscode(job: Job<{ filePath: string; filename: string }>) {
-        const { filePath, filename } = job.data;
+    constructor(private prisma: PrismaService) {}
 
-        console.log(`[Worker] Starting HLS transcode for job ${job.id}: ${filename}`);
+    @Process('transcode')
+    async handleTranscode(job: Job<{ filePath: string; filename: string; lessonId?: string }>) {
+        const { filePath, filename, lessonId } = job.data;
+
+        console.log(`[Worker] Starting HLS transcode for job ${job.id}: ${filename} (Lesson: ${lessonId || 'None'})`);
 
         const outputDir = path.join(process.cwd(), 'local-uploads', 'hls', path.parse(filename).name);
 
@@ -23,25 +26,58 @@ export class VideoProcessorWorker {
         }
 
         const outputM3u8 = path.join(outputDir, 'playlist.m3u8');
+        const outputMp4 = path.join(outputDir, 'offline.mp4');
 
         return new Promise((resolve, reject) => {
+            // HLS Transcoding
             ffmpeg(filePath)
-                // HLS Settings
                 .addOptions([
                     '-profile:v baseline',
                     '-level 3.0',
                     '-start_number 0',
-                    '-hls_time 10',     // 10 second chunks
-                    '-hls_list_size 0', // Keep all chunks in the playlist
-                    '-f hls'            // Format
+                    '-hls_time 10',
+                    '-hls_list_size 0',
+                    '-f hls'
                 ])
                 .output(outputM3u8)
                 .on('end', () => {
-                    console.log(`[Worker] Job ${job.id} completed. HLS Stream generated at ${outputM3u8}`);
-                    resolve({ streamUrl: `http://localhost:3001/local-uploads/hls/${path.parse(filename).name}/playlist.m3u8` });
+                    console.log(`[Worker] HLS Stream generated at ${outputM3u8}`);
+                    
+                    // Start MP4 generation for offline use
+                    console.log(`[Worker] Starting MP4 generation for job ${job.id}`);
+                    ffmpeg(filePath)
+                        .size('720x?') // Standardize for mobile
+                        .videoCodec('libx264')
+                        .audioCodec('aac')
+                        .output(outputMp4)
+                        .on('end', async () => {
+                            console.log(`[Worker] MP4 generated at ${outputMp4}`);
+
+                            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+                            const streamUrl = `${baseUrl}/video/hls/${path.parse(filename).name}/playlist.m3u8`;
+                            const downloadUrl = `${baseUrl}/video/hls/${path.parse(filename).name}/offline.mp4`;
+
+                            if (lessonId) {
+                                await this.prisma.lesson.update({
+                                    where: { id: lessonId },
+                                    data: { 
+                                        contentUrl: streamUrl,
+                                        downloadUrl: downloadUrl
+                                    }
+                                });
+                                console.log(`[Worker] Lesson ${lessonId} updated with video assets.`);
+                            }
+
+                            resolve({ streamUrl, downloadUrl });
+                        })
+                        .on('error', (err) => {
+                            console.error(`[Worker] MP4 generation failed:`, err);
+                            reject(err);
+                        })
+                        .run();
                 })
                 .on('error', (err) => {
-                    console.error(`[Worker] Job ${job.id} failed:`, err);
+                    console.error(`[Worker] HLS generation failed:`, err);
                     reject(err);
                 })
                 .run();

@@ -1,11 +1,11 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard, Roles } from '../auth/roles.guard';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN')
+@Roles('ADMIN', 'REVIEWER')
 export class AdminController {
     constructor(private readonly adminService: AdminService) { }
 
@@ -30,28 +30,28 @@ export class AdminController {
     }
 
     @Post('users/:id/status')
-    async toggleStatus(@Param('id') id: string) {
-        return this.adminService.toggleUserStatus(id);
+    async toggleStatus(@Param('id') id: string, @Req() req: any) {
+        return this.adminService.toggleUserStatus(id, req.user.userId);
     }
 
     @Post('certificates/reissue')
-    async reissue(@Body() body: { userId: string, courseId: string }) {
-        return this.adminService.reissueCertificate(body.userId, body.courseId);
+    async reissue(@Body() body: { userId: string, courseId: string }, @Req() req: any) {
+        return this.adminService.reissueCertificate(body.userId, body.courseId, req.user.userId);
     }
 
     @Post('certificates/:id/revoke')
-    async revoke(@Param('id') id: string) {
-        return this.adminService.revokeCertificate(id);
+    async revoke(@Param('id') id: string, @Req() req: any) {
+        return this.adminService.revokeCertificate(id, req.user.userId);
     }
 
     @Post('users/bulk-reset')
-    async bulkReset() {
-        return this.adminService.bulkResetUsers();
+    async bulkReset(@Req() req: any) {
+        return this.adminService.bulkResetUsers(req.user.userId);
     }
 
     @Post('engine/flush-redis')
-    async flushRedis() {
-        return this.adminService.flushRedis();
+    async flushRedis(@Req() req: any) {
+        return this.adminService.flushRedis(req.user.userId);
     }
 
     @Post('engine/restart-workers')
@@ -60,12 +60,22 @@ export class AdminController {
     }
 
     @Post('courses/:id/status')
-    async updateCourseStatus(@Param('id') id: string, @Body('status') status: string) {
-        return this.adminService.updateCourseStatus(id, status);
+    async updateCourseStatus(@Param('id') id: string, @Body('status') status: string, @Req() req: any) {
+        return this.adminService.updateCourseStatus(id, status, req.user.userId);
+    }
+
+    @Post('courses/:id/approve')
+    async approveCourse(@Param('id') id: string) {
+        return this.adminService.approveCourse(id);
+    }
+
+    @Post('courses/:id/reject')
+    async rejectCourse(@Param('id') id: string) {
+        return this.adminService.rejectCourse(id);
     }
 
     @Post('enrollments')
-    async enrollStudent(@Body() body: { userId: string, batchId: string }) {
-        return this.adminService.enrollStudent(body.userId, body.batchId);
+    async enrollStudent(@Body() body: { userId: string, batchId: string }, @Req() req: any) {
+        return this.adminService.enrollStudent(body.userId, body.batchId, req.user.userId);
     }
 }
