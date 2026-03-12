@@ -8,6 +8,7 @@ export default function ProfilePage() {
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [isVisibilityModalOpen, setIsVisibilityModalOpen] = useState(false);
     const [isEducationModalOpen, setIsEducationModalOpen] = useState(false);
+    const [isWorkModalOpen, setIsWorkModalOpen] = useState(false);
     const [isCopied, setIsCopied] = useState(false);
     const [isPublicVisible, setIsPublicVisible] = useState(true);
 
@@ -19,6 +20,16 @@ export default function ProfilePage() {
     const [eduGradMonth, setEduGradMonth] = useState('');
     const [eduGradYear, setEduGradYear] = useState('');
     const [eduCurrentlyStudying, setEduCurrentlyStudying] = useState(false);
+
+    // Work Experience Form States
+    const [workInstitution, setWorkInstitution] = useState('');
+    const [workRole, setWorkRole] = useState('');
+    const [workStartMonth, setWorkStartMonth] = useState('');
+    const [workStartYear, setWorkStartYear] = useState('');
+    const [workEndMonth, setWorkEndMonth] = useState('');
+    const [workEndYear, setWorkEndYear] = useState('');
+    const [workCurrentlyWorking, setWorkCurrentlyWorking] = useState(false);
+    const [workDescription, setWorkDescription] = useState('');
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -146,7 +157,10 @@ export default function ProfilePage() {
                         <h3 className="font-bold text-xl mb-4">Work history</h3>
                         <div className="bg-slate-800/30 border border-white/5 rounded-lg p-6 flex flex-col md:flex-row items-center justify-between gap-6">
                             <p className="text-sm text-slate-400">Add your past work experience here. If you're just starting out, you can add internships or volunteer experience instead.</p>
-                            <button className="flex items-center justify-center gap-2 border border-emerald-500 text-emerald-400 px-4 py-2 rounded-lg hover:bg-emerald-500/10 transition-colors text-sm font-medium whitespace-nowrap">
+                            <button 
+                                onClick={() => setIsWorkModalOpen(true)}
+                                className="flex items-center justify-center gap-2 border border-emerald-500 text-emerald-400 px-4 py-2 rounded-lg hover:bg-emerald-500/10 transition-colors text-sm font-medium whitespace-nowrap"
+                            >
                                 <span className="text-lg leading-none">+</span> Add work experience
                             </button>
                         </div>
@@ -509,6 +523,187 @@ export default function ProfilePage() {
                                 className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Work Experience Modal */}
+            {isWorkModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-slate-900 border border-white/10 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="px-6 py-4 flex items-center justify-between border-b border-white/5 shrink-0">
+                            <h2 className="text-2xl font-bold text-white">Work experience</h2>
+                            <button 
+                                onClick={() => setIsWorkModalOpen(false)}
+                                className="text-slate-400 hover:text-white transition-colors p-1"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 overflow-y-auto space-y-6">
+                            <p className="text-sm text-slate-300 leading-relaxed">
+                                Add your past work experience. If you're just starting out, you can add internships or volunteer experience instead.
+                            </p>
+                            
+                            {/* Form Fields */}
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-bold text-white">Name of institution</label>
+                                    <div className="relative">
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        </div>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Select an institution"
+                                            value={workInstitution}
+                                            onChange={(e) => setWorkInstitution(e.target.value)}
+                                            className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-bold text-white">Role/Job title</label>
+                                    <div className="relative">
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        </div>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Select a job title"
+                                            value={workRole}
+                                            onChange={(e) => setWorkRole(e.target.value)}
+                                            className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="h-[1px] w-full bg-white/5 my-2"></div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-bold text-white">Start date</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Month</label>
+                                            <div className="relative">
+                                                <select value={workStartMonth} onChange={(e) => setWorkStartMonth(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all">
+                                                    <option value="" disabled>Select month</option>
+                                                    {Array.from({length: 12}, (_, i) => new Date(0, i).toLocaleString('default', {month:'long'})).map(m => (
+                                                        <option key={m} value={m}>{m}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Year</label>
+                                            <div className="relative">
+                                                <select value={workStartYear} onChange={(e) => setWorkStartYear(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all">
+                                                    <option value="" disabled>Select year</option>
+                                                    {Array.from({length: 50}, (_, i) => new Date().getFullYear() - i).map(y => (
+                                                        <option key={y} value={y}>{y}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="h-[1px] w-full bg-white/5 my-2"></div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-bold text-white">End date</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Month</label>
+                                            <div className="relative">
+                                                <select value={workEndMonth} onChange={(e) => setWorkEndMonth(e.target.value)} disabled={workCurrentlyWorking} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all disabled:opacity-50 disabled:bg-slate-900">
+                                                    <option value="" disabled>Select month</option>
+                                                    {Array.from({length: 12}, (_, i) => new Date(0, i).toLocaleString('default', {month:'long'})).map(m => (
+                                                        <option key={m} value={m}>{m}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Year</label>
+                                            <div className="relative">
+                                                <select value={workEndYear} onChange={(e) => setWorkEndYear(e.target.value)} disabled={workCurrentlyWorking} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all disabled:opacity-50 disabled:bg-slate-900">
+                                                    <option value="" disabled>Select year</option>
+                                                    {Array.from({length: 50}, (_, i) => new Date().getFullYear() - i).map(y => (
+                                                        <option key={y} value={y}>{y}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <label className="flex items-center gap-3 cursor-pointer pt-1 group">
+                                    <div className={`mt-0.5 flex-shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${workCurrentlyWorking ? 'bg-blue-600 border-blue-600' : 'border-slate-500 group-hover:border-blue-500'}`}>
+                                        {workCurrentlyWorking && <Check size={12} className="text-white" />}
+                                    </div>
+                                    <input 
+                                        type="checkbox" 
+                                        className="hidden" 
+                                        checked={workCurrentlyWorking}
+                                        onChange={(e) => {
+                                            setWorkCurrentlyWorking(e.target.checked);
+                                            if (e.target.checked) {
+                                                setWorkEndMonth('');
+                                                setWorkEndYear('');
+                                            }
+                                        }}
+                                    />
+                                    <div className="text-sm font-medium text-slate-300">I currently work here</div>
+                                </label>
+
+                                {/* Divider */}
+                                <div className="h-[1px] w-full bg-white/5 my-2"></div>
+
+                                <div className="space-y-1.5 pt-2">
+                                    <div className="space-y-0.5 mb-2">
+                                        <label className="text-sm font-bold text-white">Description</label>
+                                        <p className="text-[12px] text-slate-400">Add a simple description of your responsibilities and achievements in this role.</p>
+                                    </div>
+                                    <textarea 
+                                        placeholder="Include a few brief details about what you did in this role. Try to focus on your most meaningful accomplishments, and use numbers to quantify them where possible."
+                                        maxLength={500}
+                                        rows={4}
+                                        value={workDescription}
+                                        onChange={(e) => setWorkDescription(e.target.value)}
+                                        className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none"
+                                    />
+                                    <p className="text-[11px] text-slate-500">{500 - workDescription.length} characters remaining</p>
+                                </div>
+
+                            </div>
+                        </div>
+                        
+                        <div className="px-6 py-4 border-t border-white/5 bg-slate-900/50 shrink-0 flex items-center gap-3">
+                            <button 
+                                onClick={() => setIsWorkModalOpen(false)}
+                                disabled={!workInstitution.trim() || !workRole.trim()}
+                                className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-8 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Save
+                            </button>
+                            {/* Remove button (mock) */}
+                            <button 
+                                onClick={() => setIsWorkModalOpen(false)}
+                                className="bg-transparent border border-blue-500 text-blue-400 hover:bg-blue-500/10 font-bold py-2.5 px-6 rounded-lg transition-colors text-sm flex items-center justify-center gap-2"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                Remove
                             </button>
                         </div>
                     </div>
