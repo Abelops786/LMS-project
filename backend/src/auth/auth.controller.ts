@@ -1,5 +1,6 @@
-import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Request, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -17,5 +18,11 @@ export class AuthController {
             throw new Error('Invalid credentials');
         }
         return this.authService.login(user);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Get('me')
+    async getProfile(@Request() req: any) {
+        return this.authService.getProfile(req.user.userId);
     }
 }

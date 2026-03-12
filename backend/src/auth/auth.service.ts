@@ -53,5 +53,24 @@ export class AuthService {
 
         return user;
     }
+
+    async getProfile(userId: string) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            include: {
+                enrollments: {
+                    include: { course: true }
+                },
+                certificates: {
+                    include: { course: true }
+                }
+            }
+        });
+        if (!user) {
+            throw new UnauthorizedException('User not found');
+        }
+        const { password, ...result } = user;
+        return result;
+    }
 }
 

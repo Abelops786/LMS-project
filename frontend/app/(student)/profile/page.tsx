@@ -10,6 +10,10 @@ export default function ProfilePage() {
         const fetchProfile = async () => {
             try {
                 const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
                 const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
                 const res = await fetch(`${apiUrl}/auth/me`, {
                     headers: { 'Authorization': `Bearer ${token}` }
@@ -17,9 +21,11 @@ export default function ProfilePage() {
                 if (res.ok) {
                     const data = await res.json();
                     setUser(data);
+                } else {
+                    console.error('Failed to fetch profile', await res.text());
                 }
             } catch (err) {
-                console.error('Failed to fetch profile', err);
+                console.error('Failed to parse user from local storage or API', err);
             }
         };
         fetchProfile();
