@@ -132,9 +132,9 @@ export class CertService {
             this.prisma.course.findUnique({ where: { id: courseId } }),
         ]);
         if (!user || !course) throw new BadRequestException('User or Course not found');
-
         const uniqueVerifyId = uuidv4().replace(/-/g, '').substring(0, 12).toUpperCase();
-        const verifyUrl = `http://localhost:3001/api/verify/${uniqueVerifyId}`;
+        // Point to the frontend verification page instead of backend API
+        const verifyUrl = `http://localhost:3000/verify/${uniqueVerifyId}`;
         const issueDate = new Date().toLocaleDateString('en-US', {
             year: 'numeric', month: 'long', day: 'numeric',
         });
@@ -190,7 +190,7 @@ export class CertService {
             const leftX = 55;
             let y = 70;
 
-            // "NovaLearn" brand
+            // Brand
             doc.fontSize(11).fillColor(COLORS.emeraldTech)
                 .font('Helvetica-Bold')
                 .text('SIEHS CERTIFICATION AUTHORITY', leftX, y, { characterSpacing: 2 });
@@ -230,11 +230,28 @@ export class CertService {
                 .font('Helvetica-Bold')
                 .text(course.title, leftX, y, { width: W * 0.55 });
 
+            y += 80;
+            // Signatories Section
+            const sigY = y;
+            doc.fontSize(10).fillColor(COLORS.white).font('Helvetica-Bold');
+            
+            // Signatory 1
+            doc.text('Dr. Sarah Khan', leftX, sigY);
+            doc.fontSize(8).font('Helvetica').fillColor(COLORS.emeraldTech).text('Program Director, SIEHS', leftX, sigY + 14);
+            doc.moveTo(leftX, sigY + 10).lineTo(leftX + 120, sigY + 10).strokeColor(COLORS.gold).lineWidth(0.5).stroke();
+
+            // Signatory 2
+            const sig2X = leftX + 180;
+            doc.fontSize(10).fillColor(COLORS.white).font('Helvetica-Bold');
+            doc.text('Prof. Ahmed Raza', sig2X, sigY);
+            doc.fontSize(8).font('Helvetica').fillColor(COLORS.emeraldTech).text('Medical Lead / Registrar', sig2X, sigY + 14);
+            doc.moveTo(sig2X, sigY + 10).lineTo(sig2X + 120, sigY + 10).strokeColor(COLORS.gold).lineWidth(0.5).stroke();
+
             y += 70;
             // Issue date + verify ID row
-            doc.fontSize(11).fillColor(COLORS.subtleGray).font('Helvetica');
-            doc.text(`Issued on: ${issueDate}`, leftX, y);
-            doc.text(`Verification ID: ${uniqueVerifyId}`, leftX, y + 18, { characterSpacing: 1 });
+            doc.fontSize(10).fillColor(COLORS.subtleGray).font('Helvetica');
+            doc.text(`Issued on: ${issueDate}`, leftX, H - 70);
+            doc.text(`Verification ID: ${uniqueVerifyId}`, leftX, H - 55, { characterSpacing: 1 });
 
             // ── Right Panel ───────────────────────────────────────────────────────
             const rightX = W * 0.65;
@@ -275,12 +292,9 @@ export class CertService {
                 .text(
                     'This certificate is cryptographically verifiable. Powered by SIEHS Certification Engine.',
                     40, H - 22,
-                    { align: 'left', characterSpacing: 0.5 }
+                    { align: 'center', characterSpacing: 0.5 }
                 );
 
-            doc.end();
-            stream.on('finish', resolve);
-            stream.on('error', reject);
         });
 
         console.log(`[CertEngine] PDF created: ${filePath}`);
