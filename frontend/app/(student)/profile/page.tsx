@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { User, Mail, Shield, Award } from 'lucide-react';
+import { User, Mail, Shield, Award, X, Check } from 'lucide-react';
 
 export default function ProfilePage() {
     const [user, setUser] = useState<any>(null);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [isCopied, setIsCopied] = useState(false);
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -47,7 +49,10 @@ export default function ProfilePage() {
                         </div>
                         <h2 className="text-2xl font-bold mb-6">{user.name || 'Student Name'}</h2>
                         
-                        <button className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2.5 rounded-lg mb-4 transition-colors font-medium">
+                        <button 
+                            onClick={() => setIsShareModalOpen(true)}
+                            className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2.5 rounded-lg mb-4 transition-colors font-medium"
+                        >
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             <span>Share profile link</span>
                         </button>
@@ -200,6 +205,80 @@ export default function ProfilePage() {
 
                 </div>
             </div>
+
+            {/* Share Profile Modal */}
+            {isShareModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-slate-900 border border-white/10 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 className="text-2xl font-bold text-white">Your profile link has been copied</h2>
+                            <button 
+                                onClick={() => { setIsShareModalOpen(false); setIsCopied(false); }}
+                                className="text-slate-400 hover:text-white transition-colors p-1"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 space-y-6 text-slate-300">
+                            <p className="text-[15px]">
+                                Sharing your profile is a great way to stand out by showcasing your skills and accomplishments on the platform.
+                            </p>
+                            
+                            <div className="space-y-2">
+                                <label className="text-sm font-bold text-white">Profile link</label>
+                                <p className="text-sm text-slate-400">
+                                    Only someone with a link to your profile can view it (it won't appear as a result on search engines).
+                                </p>
+                                
+                                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <div className="flex-1 bg-slate-950 border border-slate-700 rounded-lg flex items-center px-4 py-3 overflow-hidden group hover:border-slate-500 transition-colors">
+                                        <svg className="text-slate-500 mr-3 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                                        <input 
+                                            readOnly 
+                                            value={`https://digitalmindsdemo.com/user/${user?.id || 'profile'}`}
+                                            className="bg-transparent border-none outline-none text-sm text-slate-300 w-full font-medium" 
+                                        />
+                                    </div>
+                                    <button 
+                                        onClick={() => {
+                                            navigator.clipboard.writeText(`https://digitalmindsdemo.com/user/${user?.id || 'profile'}`);
+                                            setIsCopied(true);
+                                            setTimeout(() => setIsCopied(false), 2000);
+                                        }}
+                                        className={`px-6 py-3 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap overflow-hidden border
+                                            ${isCopied ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-transparent' : 'bg-transparent border-blue-500 text-blue-400 hover:bg-blue-500/10'}`}
+                                    >
+                                        {isCopied ? <><Check size={18} /> Copied</> : 'Copy link'}
+                                    </button>
+                                </div>
+                                
+                                <button className="text-blue-400 hover:underline text-sm font-medium mt-2 block">
+                                    Customize your link
+                                </button>
+                            </div>
+
+                            <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex gap-3 text-sm text-blue-200 leading-relaxed">
+                                <div className="text-blue-400 flex-shrink-0 mt-0.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                                </div>
+                                <div>
+                                    Please note that by sharing your profile link, you consent to sharing your profile information with anyone who has access to your link. You can change your visibility settings anytime.
+                                </div>
+                            </div>
+                            
+                            <div className="pt-2">
+                                <button 
+                                    onClick={() => setIsShareModalOpen(false)}
+                                    className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-6 rounded-lg transition-colors text-sm"
+                                >
+                                    Got it
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
