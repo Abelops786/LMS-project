@@ -30,58 +30,169 @@ export default function ProfilePage() {
     }
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-4xl font-black italic uppercase tracking-tighter">My Profile</h1>
-            
-            <div className="glass p-10 rounded-[3rem] border border-white/10 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-600/10 blur-[100px] -mr-32 -mt-32" />
-                
-                <div className="flex flex-col md:flex-row items-center md:items-start gap-10 relative z-10">
-                    <div className="w-32 h-32 rounded-full bg-slate-900 border-4 border-emerald-500/20 flex items-center justify-center text-4xl font-black text-emerald-400 capitalize">
-                        {user.name ? user.name.charAt(0) : user.email.charAt(0)}
+        <div className="max-w-6xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mt-8">
+                {/* Left Column - Sidebar */}
+                <div className="md:col-span-4 space-y-6">
+                    {/* Profile Card */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-8 text-center flex flex-col items-center">
+                        <div className="w-32 h-32 rounded-full bg-emerald-600/20 border-4 border-emerald-500/30 flex items-center justify-center text-5xl font-black text-emerald-400 capitalize mb-4">
+                            {user.name ? user.name.charAt(0) : user.email.charAt(0)}
+                        </div>
+                        <h2 className="text-2xl font-bold mb-6">{user.name || 'Student Name'}</h2>
+                        
+                        <button className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2.5 rounded-lg mb-4 transition-colors font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                            <span>Share profile link</span>
+                        </button>
+                        <button className="text-emerald-400 text-sm font-medium hover:underline">
+                            Update profile visibility
+                        </button>
+
+                        <div className="w-full mt-6 pt-6 border-t border-white/10 flex flex-col gap-3">
+                            <button
+                                onClick={() => {
+                                    localStorage.clear();
+                                    window.location.href = '/login';
+                                }}
+                                className="w-full bg-rose-600/10 text-rose-400 hover:bg-rose-600/20 py-2 rounded-lg border border-rose-500/20 text-sm font-bold uppercase tracking-widest transition-all"
+                            >
+                                Sign Out
+                            </button>
+                        </div>
                     </div>
-                    
-                    <div className="space-y-4 text-center md:text-left">
-                        <div>
-                            <h2 className="text-3xl font-black">{user.name || 'User'}</h2>
-                            <p className="text-emerald-400 text-sm font-bold uppercase tracking-widest">{user.role}</p>
+
+                    {/* Work Preferences */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-bold text-lg">Work preferences</h3>
+                            <button className="text-slate-400 hover:text-emerald-400 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                            </button>
                         </div>
-                        
-                        <div className="flex items-center justify-center md:justify-start gap-4 text-slate-400">
-                            <div className="flex items-center gap-2">
-                                <Mail size={16} />
-                                <span>{user.email}</span>
+                        <div className="space-y-4">
+                            <div>
+                                <p className="text-sm font-medium text-slate-400 mb-2">Desired roles</p>
+                                <ul className="space-y-2 text-sm text-slate-300">
+                                    <li className="flex items-center gap-2">
+                                        <User size={16} className="text-slate-500" /> Application Developer / Engineer
+                                    </li>
+                                    <li className="flex items-center gap-2">
+                                        <User size={16} className="text-slate-500" /> Full Stack Developer
+                                    </li>
+                                </ul>
                             </div>
                         </div>
-                        
-                        <div className="pt-6 flex gap-4">
-                            <div className="bg-white/5 border border-white/10 px-6 py-4 rounded-2xl flex flex-col items-center">
-                                <Award className="text-emerald-400 mb-2" size={24} />
-                                <span className="text-2xl font-black">{user.enrollments?.length || 0}</span>
-                                <span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Programs</span>
-                            </div>
-                            <div className="bg-white/5 border border-white/10 px-6 py-4 rounded-2xl flex flex-col items-center">
-                                <Shield className="text-indigo-400 mb-2" size={24} />
-                                <span className="text-2xl font-black">{user.certificates?.length || 0}</span>
-                                <span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Certificates</span>
-                            </div>
-                        </div>
+                    </div>
+
+                    {/* Additional Info */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <h3 className="font-bold text-lg mb-2">Additional info</h3>
+                        <p className="text-sm text-slate-400 mb-4 leading-relaxed">
+                            Help recruiters get to know you better by describing what makes you a great candidate and sharing other links.
+                        </p>
+                        <button className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2 rounded-lg transition-colors text-sm font-medium">
+                            <span className="text-lg leading-none">+</span> Add additional info
+                        </button>
                     </div>
                 </div>
-            </div>
-            
-            <div className="glass p-10 rounded-[3rem] border border-white/10">
-                <h3 className="text-xl font-black italic uppercase mb-6">Account Settings</h3>
-                <p className="text-slate-500 mb-4">You are currently logged in with your digital workspace identity.</p>
-                <button
-                    onClick={() => {
-                        localStorage.clear();
-                        window.location.href = '/login';
-                    }}
-                    className="bg-rose-600/10 text-rose-400 hover:bg-rose-600/20 px-6 py-3 rounded-xl border border-rose-500/20 text-sm font-black uppercase tracking-widest transition-all"
-                >
-                    Sign Out
-                </button>
+
+                {/* Right Column - Main Content */}
+                <div className="md:col-span-8 space-y-6">
+                    
+                    {/* Projects */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <div className="flex items-center gap-2 mb-4">
+                            <h3 className="font-bold text-xl">Projects</h3>
+                            <span className="w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center text-[10px] text-slate-400 font-serif italic">i</span>
+                        </div>
+                        <div className="bg-slate-800/30 border border-white/5 rounded-lg p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div>
+                                <p className="font-medium text-slate-200 mb-1">Showcase your skills to recruiters with job-relevant projects</p>
+                                <p className="text-sm text-slate-400">Add projects here to demonstrate your technical expertise and ability to solve real-world problems.</p>
+                            </div>
+                            <button className="text-emerald-400 font-medium text-sm hover:underline whitespace-nowrap">Browse Projects</button>
+                        </div>
+                    </div>
+
+                    {/* Work History */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <h3 className="font-bold text-xl mb-4">Work history</h3>
+                        <div className="bg-slate-800/30 border border-white/5 rounded-lg p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+                            <p className="text-sm text-slate-400">Add your past work experience here. If you're just starting out, you can add internships or volunteer experience instead.</p>
+                            <button className="flex items-center justify-center gap-2 border border-emerald-500 text-emerald-400 px-4 py-2 rounded-lg hover:bg-emerald-500/10 transition-colors text-sm font-medium whitespace-nowrap">
+                                <span className="text-lg leading-none">+</span> Add work experience
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Education */}
+                    <div className="mb-2 pt-2">
+                        <h3 className="font-bold text-2xl">Education</h3>
+                    </div>
+
+                    {/* Credentials */}
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center gap-2">
+                                <h3 className="font-bold text-xl">Credentials</h3>
+                                <span className="w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center text-[10px] text-slate-400 font-serif italic">i</span>
+                            </div>
+                            <button className="flex items-center gap-1 border border-emerald-500 text-emerald-400 px-3 py-1.5 rounded-lg hover:bg-emerald-500/10 transition-colors text-sm font-medium">
+                                <span className="text-lg leading-none">+</span> Add
+                            </button>
+                        </div>
+                        
+                        <div className="border-b border-white/5 pb-8 mb-8">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+                                <p className="text-sm text-slate-300">Get job-ready with role-based training from industry-leading companies like Google, Meta, and IBM.</p>
+                                <button className="text-emerald-400 font-medium text-sm hover:underline whitespace-nowrap">Browse Professional Certificates</button>
+                            </div>
+
+                            <div className="flex items-start justify-between bg-slate-800/30 p-5 rounded-lg border border-white/5">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-slate-900 rounded flex items-center justify-center text-slate-400 border border-white/5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-base text-slate-200">High school diploma</h4>
+                                    </div>
+                                </div>
+                                <button className="text-emerald-400 hover:bg-emerald-400/10 p-2 rounded transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Display User Certificates */}
+                        {user.certificates && user.certificates.length > 0 && (
+                        <div>
+                            <h4 className="font-bold text-lg mb-4">Platform Verified Credentials</h4>
+                            <div className="space-y-4">
+                                {user.certificates.map((cert: any) => (
+                                    <div key={cert.id} className="flex items-start justify-between bg-emerald-900/10 border border-emerald-500/20 p-5 rounded-lg">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-12 h-12 bg-emerald-900/30 rounded flex items-center justify-center text-emerald-400">
+                                                <Award size={24} />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-bold text-base text-emerald-50">{cert.course?.title || 'Certification'}</h4>
+                                                <p className="text-sm text-emerald-400/70 mt-0.5">Issued: {new Date(cert.issuedAt).toLocaleDateString()}</p>
+                                            </div>
+                                        </div>
+                                        {cert.credentialUrl && (
+                                            <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-emerald-500/30">
+                                                View PDF
+                                            </a>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        )}
+                    </div>
+
+                </div>
             </div>
         </div>
     );
