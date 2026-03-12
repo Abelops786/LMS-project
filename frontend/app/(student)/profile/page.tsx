@@ -6,7 +6,9 @@ import { User, Mail, Shield, Award, X, Check } from 'lucide-react';
 export default function ProfilePage() {
     const [user, setUser] = useState<any>(null);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [isVisibilityModalOpen, setIsVisibilityModalOpen] = useState(false);
     const [isCopied, setIsCopied] = useState(false);
+    const [isPublicVisible, setIsPublicVisible] = useState(true);
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -56,7 +58,10 @@ export default function ProfilePage() {
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             <span>Share profile link</span>
                         </button>
-                        <button className="text-emerald-400 text-sm font-medium hover:underline">
+                        <button 
+                            onClick={() => setIsVisibilityModalOpen(true)}
+                            className="text-emerald-400 text-sm font-medium hover:underline"
+                        >
                             Update profile visibility
                         </button>
 
@@ -273,6 +278,60 @@ export default function ProfilePage() {
                                     className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-6 rounded-lg transition-colors text-sm"
                                 >
                                     Got it
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Profile Visibility Modal */}
+            {isVisibilityModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-slate-900 border border-white/10 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 pt-2">
+                        <div className="px-6 py-4 flex items-center justify-between">
+                            <h2 className="text-2xl font-bold text-white">Profile visibility and privacy settings</h2>
+                            <button 
+                                onClick={() => setIsVisibilityModalOpen(false)}
+                                className="text-slate-400 hover:text-white transition-colors p-1"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 pt-2 space-y-6 text-slate-300">
+                            <p className="text-[15px]">
+                                Sharing your profile is a great way to stand out by showcasing your skills and accomplishments on the platform.
+                            </p>
+                            
+                            <div className="space-y-4">
+                                <label className="text-base font-bold text-white">Who do you want to see your profile?</label>
+                                
+                                <label className="flex items-start gap-3 cursor-pointer group">
+                                    <div className={`mt-0.5 flex-shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-colors ${isPublicVisible ? 'bg-blue-600 border-blue-600' : 'border-slate-500 group-hover:border-blue-500'}`}>
+                                        {isPublicVisible && <Check size={14} className="text-white" />}
+                                    </div>
+                                    <input 
+                                        type="checkbox" 
+                                        className="hidden" 
+                                        checked={isPublicVisible}
+                                        onChange={(e) => setIsPublicVisible(e.target.checked)}
+                                    />
+                                    <div className="space-y-1">
+                                        <div className="text-blue-400 font-bold text-[15px] group-hover:text-blue-300 transition-colors">Anyone with my link</div>
+                                        <p className="text-sm text-slate-400 leading-relaxed">
+                                            Anyone who has the link to your profile can view it (but it won't appear as a result on search engines).
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div className="pt-4">
+                                <button 
+                                    onClick={() => setIsVisibilityModalOpen(false)}
+                                    className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg transition-colors text-[15px]"
+                                >
+                                    Done
                                 </button>
                             </div>
                         </div>
