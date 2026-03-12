@@ -7,8 +7,18 @@ export default function ProfilePage() {
     const [user, setUser] = useState<any>(null);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [isVisibilityModalOpen, setIsVisibilityModalOpen] = useState(false);
+    const [isEducationModalOpen, setIsEducationModalOpen] = useState(false);
     const [isCopied, setIsCopied] = useState(false);
     const [isPublicVisible, setIsPublicVisible] = useState(true);
+
+    // Education Form States
+    const [eduInstitution, setEduInstitution] = useState('');
+    const [eduDegree, setEduDegree] = useState('');
+    const [eduStartMonth, setEduStartMonth] = useState('');
+    const [eduStartYear, setEduStartYear] = useState('');
+    const [eduGradMonth, setEduGradMonth] = useState('');
+    const [eduGradYear, setEduGradYear] = useState('');
+    const [eduCurrentlyStudying, setEduCurrentlyStudying] = useState(false);
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -143,8 +153,17 @@ export default function ProfilePage() {
                     </div>
 
                     {/* Education */}
-                    <div className="mb-2 pt-2">
-                        <h3 className="font-bold text-2xl">Education</h3>
+                    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+                        <h3 className="font-bold text-xl mb-4">Education</h3>
+                        <div className="bg-slate-800/30 border border-white/5 rounded-lg p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+                            <p className="text-sm text-slate-400">Add your educational background to let employers know where you studied or are currently studying.</p>
+                            <button 
+                                onClick={() => setIsEducationModalOpen(true)}
+                                className="flex items-center justify-center gap-2 border border-emerald-500 text-emerald-400 px-4 py-2 rounded-lg hover:bg-emerald-500/10 transition-colors text-sm font-medium whitespace-nowrap"
+                            >
+                                <span className="text-lg leading-none">+</span> Add education
+                            </button>
+                        </div>
                     </div>
 
                     {/* Credentials */}
@@ -334,6 +353,163 @@ export default function ProfilePage() {
                                     Done
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Education Modal */}
+            {isEducationModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-slate-900 border border-white/10 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="px-6 py-4 flex items-center justify-between border-b border-white/5 shrink-0">
+                            <h2 className="text-2xl font-bold text-white">Education</h2>
+                            <button 
+                                onClick={() => setIsEducationModalOpen(false)}
+                                className="text-slate-400 hover:text-white transition-colors p-1"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 overflow-y-auto space-y-6">
+                            <p className="text-sm text-slate-300 leading-relaxed">
+                                Add your educational background to let employers know where you studied or are currently studying. Even if you didn't finish, it's important to include it here. And if you've earned a college degree, you don't need to add your high school/GED.
+                            </p>
+                            
+                            {/* Form Fields */}
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-bold text-white">Name of institution</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="Enter institution name"
+                                        maxLength={100}
+                                        value={eduInstitution}
+                                        onChange={(e) => setEduInstitution(e.target.value)}
+                                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                                    />
+                                    <p className="text-[11px] text-slate-500">{100 - eduInstitution.length} characters remaining</p>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-bold text-white">Degree</label>
+                                    <div className="relative">
+                                        <select 
+                                            value={eduDegree}
+                                            onChange={(e) => setEduDegree(e.target.value)}
+                                            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                                        >
+                                            <option value="" disabled>Select Degree</option>
+                                            <option value="Associate">Associate Degree</option>
+                                            <option value="Bachelor">Bachelor's Degree</option>
+                                            <option value="Master">Master's Degree</option>
+                                            <option value="Doctorate">Doctorate (Ph.D.)</option>
+                                            <option value="HighSchool">High School Diploma</option>
+                                            <option value="None">No Degree</option>
+                                        </select>
+                                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="h-[1px] w-full bg-white/5 my-2"></div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-bold text-white">Start date</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Month</label>
+                                            <div className="relative">
+                                                <select value={eduStartMonth} onChange={(e) => setEduStartMonth(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all">
+                                                    <option value="" disabled>Select month</option>
+                                                    {Array.from({length: 12}, (_, i) => new Date(0, i).toLocaleString('default', {month:'long'})).map(m => (
+                                                        <option key={m} value={m}>{m}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Year</label>
+                                            <div className="relative">
+                                                <select value={eduStartYear} onChange={(e) => setEduStartYear(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all">
+                                                    <option value="" disabled>Select year</option>
+                                                    {Array.from({length: 50}, (_, i) => new Date().getFullYear() - i).map(y => (
+                                                        <option key={y} value={y}>{y}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="h-[1px] w-full bg-white/5 my-2"></div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-bold text-white">Graduation date or expected graduation date</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Month</label>
+                                            <div className="relative">
+                                                <select value={eduGradMonth} onChange={(e) => setEduGradMonth(e.target.value)} disabled={eduCurrentlyStudying} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all disabled:opacity-50">
+                                                    <option value="" disabled>Select month</option>
+                                                    {Array.from({length: 12}, (_, i) => new Date(0, i).toLocaleString('default', {month:'long'})).map(m => (
+                                                        <option key={m} value={m}>{m}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold text-slate-400">Year</label>
+                                            <div className="relative">
+                                                <select value={eduGradYear} onChange={(e) => setEduGradYear(e.target.value)} disabled={eduCurrentlyStudying} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all disabled:opacity-50">
+                                                    <option value="" disabled>Select year</option>
+                                                    {Array.from({length: 60}, (_, i) => new Date().getFullYear() + 10 - i).map(y => (
+                                                        <option key={y} value={y}>{y}</option>
+                                                    ))}
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <label className="flex items-center gap-3 cursor-pointer pt-2 group">
+                                    <div className={`mt-0.5 flex-shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${eduCurrentlyStudying ? 'bg-blue-600 border-blue-600' : 'border-slate-500 group-hover:border-blue-500'}`}>
+                                        {eduCurrentlyStudying && <Check size={12} className="text-white" />}
+                                    </div>
+                                    <input 
+                                        type="checkbox" 
+                                        className="hidden" 
+                                        checked={eduCurrentlyStudying}
+                                        onChange={(e) => {
+                                            setEduCurrentlyStudying(e.target.checked);
+                                            if (e.target.checked) {
+                                                setEduGradMonth('');
+                                                setEduGradYear('');
+                                            }
+                                        }}
+                                    />
+                                    <div className="text-sm font-medium text-slate-300">I currently study here</div>
+                                </label>
+
+                            </div>
+                        </div>
+                        
+                        <div className="px-6 py-4 border-t border-white/5 bg-slate-900/50 shrink-0">
+                            <button 
+                                onClick={() => setIsEducationModalOpen(false)}
+                                disabled={!eduInstitution.trim()}
+                                className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Save
+                            </button>
                         </div>
                     </div>
                 </div>
