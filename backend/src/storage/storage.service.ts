@@ -14,6 +14,7 @@ export class StorageService {
         fs.writeFileSync(filePath, file);
 
         console.log(`[Storage] File mocked to: ${filePath}`);
-        return `http://localhost:3001/local-uploads/${fileName}`;
+        const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+        return `${backendUrl}/local-uploads/${fileName}`;
     }
 }

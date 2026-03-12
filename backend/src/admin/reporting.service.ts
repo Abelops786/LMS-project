@@ -78,13 +78,15 @@ export class ReportingService {
         const filePath = path.join(reportDir, fileName);
         await workbook.xlsx.writeFile(filePath);
 
-        return `http://localhost:3001/local-uploads/reports/${fileName}`;
+        const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+        return `${backendUrl}/local-uploads/reports/${fileName}`;
     }
 
     private async generatePdfReport(batch: any, reportDir: string): Promise<string> {
         const fileName = `report_batch_${batch.id.substring(0, 8)}.pdf`;
         const filePath = path.join(reportDir, fileName);
-        const reportUrl = `http://localhost:3001/local-uploads/reports/${fileName}`;
+        const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+        const reportUrl = `${backendUrl}/local-uploads/reports/${fileName}`;
 
         await new Promise<void>((resolve, reject) => {
             const doc = new PDFDocument({ margin: 50 });

@@ -156,7 +156,8 @@ export class CertService {
         // Generate the PDF
         const fileName = `cert_${uniqueVerifyId}.pdf`;
         const filePath = path.join(certDir, fileName);
-        const pdfUrl = `http://localhost:3001/local-uploads/certificates/${fileName}`;
+        const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+        const pdfUrl = `${backendUrl}/local-uploads/certificates/${fileName}`;
 
         await new Promise<void>((resolve, reject) => {
             const doc = new PDFDocument({
