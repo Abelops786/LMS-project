@@ -9,6 +9,7 @@ export default function ProfilePage() {
     const [isVisibilityModalOpen, setIsVisibilityModalOpen] = useState(false);
     const [isEducationModalOpen, setIsEducationModalOpen] = useState(false);
     const [isWorkModalOpen, setIsWorkModalOpen] = useState(false);
+    const [isAdditionalInfoModalOpen, setIsAdditionalInfoModalOpen] = useState(false);
     const [isCopied, setIsCopied] = useState(false);
     const [isPublicVisible, setIsPublicVisible] = useState(true);
 
@@ -30,6 +31,10 @@ export default function ProfilePage() {
     const [workEndYear, setWorkEndYear] = useState('');
     const [workCurrentlyWorking, setWorkCurrentlyWorking] = useState(false);
     const [workDescription, setWorkDescription] = useState('');
+
+    // Additional Info States
+    const [aboutYou, setAboutYou] = useState('');
+    const [additionalLinks, setAdditionalLinks] = useState([{ type: 'LinkedIn', url: '' }]);
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -128,7 +133,10 @@ export default function ProfilePage() {
                         <p className="text-sm text-slate-400 mb-4 leading-relaxed">
                             Help recruiters get to know you better by describing what makes you a great candidate and sharing other links.
                         </p>
-                        <button className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2 rounded-lg transition-colors text-sm font-medium">
+                        <button 
+                            onClick={() => setIsAdditionalInfoModalOpen(true)}
+                            className="w-full flex items-center justify-center gap-2 border border-slate-600 hover:border-emerald-500 hover:text-emerald-400 text-slate-300 py-2 rounded-lg transition-colors text-sm font-medium"
+                        >
                             <span className="text-lg leading-none">+</span> Add additional info
                         </button>
                     </div>
@@ -704,6 +712,139 @@ export default function ProfilePage() {
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                 Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Additional Info Modal */}
+            {isAdditionalInfoModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-slate-900 border border-white/10 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="px-6 py-4 flex items-center justify-between border-b border-white/5 shrink-0">
+                            <h2 className="text-2xl font-bold text-white">Additional info</h2>
+                            <button 
+                                onClick={() => setIsAdditionalInfoModalOpen(false)}
+                                className="text-slate-400 hover:text-white transition-colors p-1"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 overflow-y-auto space-y-8">
+                            <p className="text-sm text-slate-300 leading-relaxed -mt-2">
+                                Help employers get to know you better by adding other links and describing what makes you a great candidate.
+                            </p>
+                            
+                            {/* Resume Section */}
+                            <div className="space-y-3">
+                                <div className="space-y-1">
+                                    <label className="text-[15px] font-bold text-white">Resume</label>
+                                    <p className="text-sm text-slate-400">Have a resume ready? Add it here to make it easy for employers to view it.</p>
+                                </div>
+                                <div>
+                                    <button className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg transition-colors text-sm">
+                                        Upload resume
+                                    </button>
+                                </div>
+                                <p className="text-xs text-slate-500 pt-1">Maximum size of 5MB. PDF files only.</p>
+                            </div>
+
+                            {/* Additional Links Section */}
+                            <div className="space-y-4">
+                                <div className="space-y-1">
+                                    <label className="text-[15px] font-bold text-white">Additional links</label>
+                                    <p className="text-sm text-slate-400">Already have a LinkedIn profile, GitHub account, or personal portfolio? Add up to 5 links to make it easier for employers to view your work.</p>
+                                </div>
+                                
+                                <div className="space-y-3">
+                                    {additionalLinks.map((link, index) => (
+                                        <div key={index} className="flex gap-3">
+                                            <div className="relative w-1/3">
+                                                <select 
+                                                    value={link.type}
+                                                    onChange={(e) => {
+                                                        const newLinks = [...additionalLinks];
+                                                        newLinks[index].type = e.target.value;
+                                                        setAdditionalLinks(newLinks);
+                                                    }}
+                                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 appearance-none focus:outline-none focus:border-blue-500 transition-all"
+                                                >
+                                                    <option value="LinkedIn">LinkedIn</option>
+                                                    <option value="GitHub">GitHub</option>
+                                                    <option value="Personal portfolio">Personal portfolio</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                                            </div>
+                                            <div className="relative flex-1">
+                                                <input 
+                                                    type="url" 
+                                                    placeholder="https://"
+                                                    value={link.url}
+                                                    onChange={(e) => {
+                                                        const newLinks = [...additionalLinks];
+                                                        newLinks[index].url = e.target.value;
+                                                        setAdditionalLinks(newLinks);
+                                                    }}
+                                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                                                />
+                                            </div>
+                                            {additionalLinks.length > 1 && (
+                                                <button 
+                                                    onClick={() => {
+                                                        const newLinks = additionalLinks.filter((_, i) => i !== index);
+                                                        setAdditionalLinks(newLinks);
+                                                    }}
+                                                    className="text-slate-400 hover:text-rose-400 p-2 transition-colors flex-shrink-0"
+                                                >
+                                                    <X size={18} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                                
+                                {additionalLinks.length < 5 && (
+                                    <button 
+                                        onClick={() => setAdditionalLinks([...additionalLinks, { type: 'LinkedIn', url: '' }])}
+                                        className="text-blue-400 hover:text-blue-300 hover:underline font-bold text-sm flex items-center gap-1 transition-colors"
+                                    >
+                                        <span className="text-lg leading-none mb-0.5">+</span> Add link
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Divider */}
+                            <div className="h-[1px] w-full bg-white/5 my-4"></div>
+
+                            {/* About You Section */}
+                            <div className="space-y-2">
+                                <div className="space-y-1 block">
+                                    <label className="text-[15px] font-bold text-white">About you</label>
+                                    <p className="text-sm text-slate-400">A personal summary can help recruiters understand your unique strengths.</p>
+                                </div>
+                                <div className="pt-1">
+                                    <textarea 
+                                        placeholder="Include a few brief details about yourself. For example, what are you most passionate about? What achievements are you most proud of? What sets you apart from other candidates?"
+                                        maxLength={500}
+                                        rows={5}
+                                        value={aboutYou}
+                                        onChange={(e) => setAboutYou(e.target.value)}
+                                        className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none"
+                                    />
+                                    <p className="text-[11px] text-slate-500 mt-1">{500 - aboutYou.length} characters remaining</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="px-6 py-4 border-t border-white/5 bg-slate-900/50 shrink-0">
+                            <button 
+                                onClick={() => setIsAdditionalInfoModalOpen(false)}
+                                className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-8 rounded-lg transition-colors text-sm"
+                            >
+                                Save
                             </button>
                         </div>
                     </div>
