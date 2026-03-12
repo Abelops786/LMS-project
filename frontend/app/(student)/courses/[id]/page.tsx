@@ -60,6 +60,18 @@ export default function CourseDetailPage() {
     const hlsRef = useRef<Hls | null>(null);
     const hasStartedRef = useRef<boolean>(false);
 
+    // Advanced engagement tracking refs
+    // watchedSecondsRef  : integer seconds watched this session (unique within session)
+    // syncedSecondsRef   : integer seconds already flushed to the server
+    // lastRateRef        : live playback speed (updated by ratechange)
+    // lastPositionRef    : current position used for resume + final sync
+    // reWatchLoggedRef   : debounce flag so we only fire one REWATCH event per seek
+    const watchedSecondsRef = useRef<Set<number>>(new Set());
+    const syncedSecondsRef  = useRef<Set<number>>(new Set());
+    const lastRateRef       = useRef<number>(1.0);
+    const lastPositionRef   = useRef<number>(0);
+    const reWatchLoggedRef  = useRef<boolean>(false);
+
     useEffect(() => {
         async function fetchCourseData() {
             const token = localStorage.getItem('token');
@@ -162,13 +174,19 @@ export default function CourseDetailPage() {
         };
     }, [activeLesson]);
 
-    // Secure Video Player initialization and Engagement Sync
+    // ─── Video Player Initialization & Advanced Engagement Tracking ───────────
     useEffect(() => {
         if (!activeLesson || activeLesson.contentType !== 'VIDEO') return;
 
+        // Reset all session tracking for the new lesson
         setWatchTime(0);
-        lastSyncTimeRef.current = Date.now();
-        hasStartedRef.current = false;
+        lastSyncTimeRef.current  = Date.now();
+        hasStartedRef.current    = false;
+        watchedSecondsRef.current.clear();
+        syncedSecondsRef.current.clear();
+        lastRateRef.current      = 1.0;
+        lastPositionRef.current  = 0;
+        reWatchLoggedRef.current = false;
 
         const video = videoRef.current;
         if (!video) return;
@@ -176,63 +194,209 @@ export default function CourseDetailPage() {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
         const url = activeLesson.contentUrl || `${apiUrl}/video/hls/sample/playlist.m3u8`;
 
+        // ── HLS / MP4 source wiring ──────────────────────────────────────────
         if (url.includes('.m3u8')) {
             if (Hls.isSupported()) {
                 if (hlsRef.current) hlsRef.current.destroy();
                 const hls = new Hls({ maxBufferLength: 30, debug: false });
                 hlsRef.current = hls;
-
                 hls.loadSource(url);
                 hls.attachMedia(video);
-
                 hls.on(Hls.Events.MANIFEST_PARSED, () => { });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
             }
         } else {
-            // Standard mp4 or other format natively supported
             video.src = url;
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
+            if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
         }
 
-        let lastLoggedTime = 0;
-        const handleTimeUpdate = () => {
-            const currentTime = video.currentTime;
-            setWatchTime(Math.floor(currentTime));
+        // ── Helper: flush unsynced watched seconds to the server ─────────────
+        const flushToServer = (lessonId: string) => {
+            const watched = watchedSecondsRef.current;
+            const synced  = syncedSecondsRef.current;
 
-            if (!video.paused && currentTime > lastLoggedTime) {
-                const now = Date.now();
-                if (now - lastSyncTimeRef.current >= 5000) {
-                    syncEngagement(5, Math.floor(currentTime));
-                    lastSyncTimeRef.current = now;
-                }
-            }
-            lastLoggedTime = currentTime;
+            // Compute the delta: seconds watched this session but not yet sent
+            const newSeconds = [...watched].filter(s => !synced.has(s));
+            if (newSeconds.length === 0) return;
+
+            const increment  = newSeconds.length;
+            const isUnique   = true; // every second in `watched` is unique within this session
+            const position   = lastPositionRef.current;
+            const speed      = lastRateRef.current;
+            const user       = JSON.parse(localStorage.getItem('user') || '{}');
+            const token      = localStorage.getItem('token');
+
+            // Mark as synced before the async call so a quick re-flush doesn't double-count
+            newSeconds.forEach(s => synced.add(s));
+
+            fetch(`${apiUrl}/lessons/${lessonId}/engagement`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ userId: user.id, position, speed, increment, isUnique })
+            })
+                .then(res => res.ok ? res.json() : null)
+                .then(data => {
+                    if (data) {
+                        setProgress(prev => ({
+                            ...prev,
+                            [lessonId]: { completed: data.isCompleted, score: data.engagementScore }
+                        }));
+                    }
+                })
+                .catch(() => { /* silent – offline or token expired */ });
         };
 
-        video.addEventListener('timeupdate', handleTimeUpdate);
+        // ── Helper: flush re-watched seconds (already synced segments) ───────
+        const flushRewatch = (lessonId: string, rewatchSeconds: number[]) => {
+            if (rewatchSeconds.length === 0) return;
+            const user  = JSON.parse(localStorage.getItem('user') || '{}');
+            const token = localStorage.getItem('token');
+
+            fetch(`${apiUrl}/lessons/${lessonId}/engagement`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    userId:    user.id,
+                    position:  lastPositionRef.current,
+                    speed:     lastRateRef.current,
+                    increment: rewatchSeconds.length,
+                    isUnique:  false   // ← tells the backend NOT to add to uniqueSeconds
+                })
+            }).catch(() => { /* silent */ });
+        };
+
+        // ── timeupdate: core second-by-second tracking ───────────────────────
+        const handleTimeUpdate = () => {
+            const floor = Math.floor(video.currentTime);
+            lastPositionRef.current = floor;
+            setWatchTime(floor);
+
+            if (video.paused) return;
+
+            const watched = watchedSecondsRef.current;
+            const synced  = syncedSecondsRef.current;
+
+            // Re-watch detection: student seeked into already-synced territory
+            if (synced.has(floor) && !watched.has(floor)) {
+                if (!reWatchLoggedRef.current) {
+                    reWatchLoggedRef.current = true;
+                    logProctoringEvent('REWATCH_SEGMENT', {
+                        position:  floor,
+                        timestamp: new Date().toISOString()
+                    });
+                    // Flush the re-watch increment so totalSeconds grows (but uniqueSeconds doesn't)
+                    flushRewatch(activeLesson.id, [floor]);
+                }
+            } else {
+                // New unique second — record it and reset re-watch debounce
+                watched.add(floor);
+                reWatchLoggedRef.current = false;
+            }
+
+            // Periodic server sync every 5 real-time seconds
+            const now = Date.now();
+            if (now - lastSyncTimeRef.current >= 5000) {
+                flushToServer(activeLesson.id);
+                lastSyncTimeRef.current = now;
+            }
+        };
+
+        // ── ratechange: capture live playback speed ──────────────────────────
+        const handleRateChange = () => {
+            lastRateRef.current = video.playbackRate;
+        };
+
+        // ── play: restore resume position on first play of this lesson ───────
+        const handlePlay = () => {
+            if (!hasStartedRef.current) {
+                hasStartedRef.current = true;
+                const saved = localStorage.getItem(`resume_${activeLesson.id}`);
+                if (saved) {
+                    const t = parseFloat(saved);
+                    if (!isNaN(t) && t > 2 && t < (video.duration || Infinity)) {
+                        video.currentTime = t;
+                    }
+                }
+            }
+        };
+
+        // ── pause / ended: persist exact position + flush unsynced seconds ───
+        const handlePauseOrEnd = () => {
+            const pos = Math.floor(video.currentTime);
+            localStorage.setItem(`resume_${activeLesson.id}`, String(pos));
+            lastPositionRef.current = pos;
+            flushToServer(activeLesson.id);
+        };
+
+        video.addEventListener('timeupdate',   handleTimeUpdate);
+        video.addEventListener('ratechange',   handleRateChange);
+        video.addEventListener('play',         handlePlay);
+        video.addEventListener('pause',        handlePauseOrEnd);
+        video.addEventListener('ended',        handlePauseOrEnd);
 
         return () => {
-            video.removeEventListener('timeupdate', handleTimeUpdate);
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
-            if (hasStartedRef.current) {
-                const finalIncrement = Math.floor((Date.now() - lastSyncTimeRef.current) / 1000);
-                if (finalIncrement > 0) syncEngagement(finalIncrement, video.currentTime);
-            }
+            video.removeEventListener('timeupdate',   handleTimeUpdate);
+            video.removeEventListener('ratechange',   handleRateChange);
+            video.removeEventListener('play',         handlePlay);
+            video.removeEventListener('pause',        handlePauseOrEnd);
+            video.removeEventListener('ended',        handlePauseOrEnd);
+
+            // Flush any remaining unsynced seconds when switching lessons
+            if (hasStartedRef.current) flushToServer(activeLesson.id);
+
+            if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
         };
     }, [activeLesson?.id]);
 
-    const syncEngagement = async (increment: number, position: number) => {
-        if (!activeLesson) return;
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-        const token = localStorage.getItem('token');
+    // ── beforeunload: fire-and-forget sync so tab-close doesn't lose seconds ─
+    useEffect(() => {
+        if (!activeLesson || activeLesson.contentType !== 'VIDEO') return;
 
+        const handleBeforeUnload = () => {
+            const watched   = watchedSecondsRef.current;
+            const synced    = syncedSecondsRef.current;
+            const newSecs   = [...watched].filter(s => !synced.has(s));
+            if (newSecs.length === 0) return;
+
+            const user  = JSON.parse(localStorage.getItem('user') || '{}');
+            const token = localStorage.getItem('token');
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+
+            // sendBeacon is fire-and-forget; works even as the page unloads
+            const payload = JSON.stringify({
+                userId:    user.id,
+                position:  lastPositionRef.current,
+                speed:     lastRateRef.current,
+                increment: newSecs.length,
+                isUnique:  true
+            });
+            navigator.sendBeacon(
+                `${apiUrl}/lessons/${activeLesson.id}/engagement`,
+                new Blob([payload], { type: 'application/json' })
+            );
+
+            // Also persist the resume position
+            localStorage.setItem(`resume_${activeLesson.id}`, String(lastPositionRef.current));
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [activeLesson?.id]);
+
+    // ── syncEngagement: kept as a thin wrapper used by the rest of the page ──
+    const syncEngagement = async (increment: number, position: number) => {
+        // This wrapper is still called by the Quiz submit path to mark completion.
+        // For VIDEO lessons the real sync is done by flushToServer() inside the useEffect above.
+        if (!activeLesson) return;
+        const user  = JSON.parse(localStorage.getItem('user') || '{}');
+        const token = localStorage.getItem('token');
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
             const res = await fetch(`${apiUrl}/lessons/${activeLesson.id}/engagement`, {
@@ -242,21 +406,18 @@ export default function CourseDetailPage() {
                     'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({
-                    userId: user.id,
-                    position: position,
-                    speed: videoRef.current ? videoRef.current.playbackRate : 1.0,
+                    userId:   user.id,
+                    position,
+                    speed:    lastRateRef.current,
                     increment,
+                    isUnique: true
                 })
             });
-
             if (res.ok) {
                 const data = await res.json();
                 setProgress(prev => ({
                     ...prev,
-                    [activeLesson.id]: {
-                        completed: data.isCompleted,
-                        score: data.engagementScore
-                    }
+                    [activeLesson.id]: { completed: data.isCompleted, score: data.engagementScore }
                 }));
             }
         } catch (error) {
@@ -542,7 +703,6 @@ export default function CourseDetailPage() {
                                         className="w-full h-full object-contain"
                                         controls
                                         playsInline
-                                        onPlay={() => { hasStartedRef.current = true; }}
                                         crossOrigin="anonymous"
                                         controlsList="nodownload"
                                         onContextMenu={(e) => e.preventDefault()}
